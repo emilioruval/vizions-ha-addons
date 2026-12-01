@@ -1,6 +1,6 @@
-// Vizions Panel 0.16.1 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.16.2 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 4cf7c7bb32f6add48fd75ce7d10a8655
+// Huella del contenido: eca6c758b9c35360549b011d98876d4d
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1025,13 +1025,18 @@ const __vp_tarjeta = (() => {
 // principal (antes cada una se quedaba con el suyo y la barra subía y bajaba en proporción), y la barra dice
 // «Volumen» con una sola bocina y «Volumen del grupo» solo cuando hay varias.
 //
+// VIZIONS-PANEL-19c (0.16.2, 30 nov 2026, probado en casa de Emilio): Music Assistant con Sonos pone «idle» al
+// pausar, con la canción todavía cargada (título, artista, portada, posición). El panel lo tomaba como «sin música»
+// («Elige algo de tu música» y la señal de Casa desaparecía). Ahora «idle» con canción cuenta como «en pausa» en la
+// pestaña Música, en la señal y su mini modal, en el detalle y al elegir qué grupo se muestra.
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.16.1';
+const VERSION_PANEL = '0.16.2';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -3607,10 +3612,17 @@ function ordenesIgualarVolumen(principal, ids, estados) {
 
 const ordenVolumen = (entidad, pct) => ({ dominio: 'media_player', servicio: 'volume_set', datos: { entity_id: entidad, volume_level: Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) / 100 } });
 
+// PANEL-19c: el estado de una bocina de música: «idle» con canción cargada = «paused» (así pausa Music Assistant).
+function estadoMusica(e) {
+  if (!e) return 'unavailable';
+  if (vivoMus(e) && e.state === 'idle' && typeof e.attributes?.media_title === 'string' && e.attributes.media_title.trim()) return 'paused';
+  return e.state;
+}
+
 // Qué grupo muestra «Ahora suena»: los que suenan (si no, los que están en pausa); primero el del cuarto de
 // la tablet, luego el de más bocinas, luego el que cambió más reciente. `zonas` = cuántos compiten.
 function elegirSonando(grupos, estados, { cuarto = null, areas = {} } = {}) {
-  const de = (s) => (grupos || []).filter((g) => g.disponible && estados[g.principal]?.state === s);
+  const de = (s) => (grupos || []).filter((g) => g.disponible && estadoMusica(estados[g.principal]) === s);
   let cand = de('playing');
   if (!cand.length) cand = de('paused');
   if (!cand.length) return null;
@@ -3637,10 +3649,11 @@ function grupoSeleccionado(grupos, { sel = null, sonando = null, cuarto = null, 
 function senalMusica(grupo, estados, idioma = 'es') {
   const T = TXT[idioma];
   const e = grupo && estados[grupo.principal];
-  if (!vivoMus(e) || !['playing', 'paused'].includes(e.state)) return null;
+  const est = estadoMusica(e);
+  if (!vivoMus(e) || !['playing', 'paused'].includes(est)) return null;
   const a = e.attributes || {};
   if (a.is_volume_muted === true) return { tipo: 'silencio', texto: T.silenciado };
-  if (e.state === 'paused') return { tipo: 'pausa', texto: T.musPausa };
+  if (est === 'paused') return { tipo: 'pausa', texto: T.musPausa };
   return { tipo: 'sonando', texto: textoCorto(a.media_title, 32) || T.sonando };
 }
 
@@ -3710,7 +3723,7 @@ const esLimiteSpotify = (err) => /concurrent|simultaneous|already playing|one th
 const ESPERA_SPOTIFY = 2000;
 // PANEL-13c: los OTROS grupos que de verdad están sonando (o en pausa) y por eso tienen la transmisión.
 function gruposOtrosSonando(grupos, estados, principal) {
-  return (grupos || []).filter((g) => g.disponible && g.principal !== principal && ['playing', 'paused'].includes(estados[g.principal]?.state));
+  return (grupos || []).filter((g) => g.disponible && g.principal !== principal && ['playing', 'paused'].includes(estadoMusica(estados[g.principal])));
 }
 const ordenDetener = (ids) => ({ dominio: 'media_player', servicio: 'media_stop', datos: { entity_id: [].concat(ids) } });
 const ordenSilencioBocina = (entidad, estados) => ({ dominio: 'media_player', servicio: 'volume_mute', datos: { entity_id: entidad, is_volume_muted: estados[entidad]?.attributes?.is_volume_muted !== true } });
@@ -3803,7 +3816,7 @@ function barajar(lista, azar = Math.random) {
 const ordenAleatorio = (principal, on) => ({ dominio: 'media_player', servicio: 'shuffle_set', datos: { entity_id: principal, shuffle: on === true } });
 // Cuál de las canciones suena (o está en pausa) en la bocina: por su uri; -1 si ninguna.
 function cancionSonando(e, canciones) {
-  if (!vivoMus(e) || !['playing', 'paused'].includes(e.state)) return -1;
+  if (!vivoMus(e) || !['playing', 'paused'].includes(estadoMusica(e))) return -1;
   const id = e.attributes?.media_content_id;
   return typeof id === 'string' && id ? (Array.isArray(canciones) ? canciones : []).findIndex((c) => c.uri === id) : -1;
 }
@@ -3894,7 +3907,7 @@ function htmlMusica(modelo, estados, idioma, vista, ahoraMs) {
   const a = e?.attributes || {};
   const p = esc(g.principal);
   const etq = etiquetaGrupo(g, m, estados, idioma);
-  const st = vivo ? e.state : 'unavailable';
+  const st = vivo ? estadoMusica(e) : 'unavailable';
   const cab0 = st === 'playing' ? T.sonandoEn(etq) : st === 'paused' ? T.enPausaEn(etq) : vivo ? T.listaEn(etq) : `${etq} · ${T.noDisp}`;
   const mudoG = vivo && a.is_volume_muted === true;
   const cab = mudoG ? `${cab0} · ${T.silenciado}` : cab0;
@@ -6000,6 +6013,6 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
   console.info(`%c VIZIONS PANEL %c ${VERSION_PANEL} `, 'background:#111;color:#FFE2B0', 'background:#FFE2B0;color:#111');
 }
 
-return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
+return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
 })();
 export const VIZIONS_PANEL = __vp_tarjeta;

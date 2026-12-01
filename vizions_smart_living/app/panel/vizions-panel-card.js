@@ -1,6 +1,6 @@
-// Vizions Panel 0.16.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.16.1 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: e9d7d8b5d1d6d3442f01c236f0835577
+// Huella del contenido: 4cf7c7bb32f6add48fd75ce7d10a8655
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1018,13 +1018,20 @@ const __vp_tarjeta = (() => {
 // el orden). Lo nuevo va al final en el orden automático; lo que ya no existe se ignora. Si el orden guardado no se
 // pudo leer, no se ofrece «Ordenar» (se borraría el de las otras filas).
 //
+// VIZIONS-PANEL-19b (0.16.1, 30 nov 2026, tras probar en casa de Emilio): en iPad y celular la fila de «Volumen
+// del grupo» se apretaba con el chip «2 bocinas» (el chip y «28 %» se partían en dos renglones). Ahora el chip, el
+// número y el título no se parten; si no caben, el chip, el número y el silencio bajan juntos a su propio renglón,
+// a la derecha. Además (pedido de Emilio el mismo día): al unir una bocina a un grupo queda con el volumen de la
+// principal (antes cada una se quedaba con el suyo y la barra subía y bajaba en proporción), y la barra dice
+// «Volumen» con una sola bocina y «Volumen del grupo» solo cuando hay varias.
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.16.0';
+const VERSION_PANEL = '0.16.1';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -1248,7 +1255,7 @@ const TXT = {
     buscarMusica: 'Buscar en tu música', sinItems: 'No hay música en esta sección', cargando: 'Cargando…', errorBib: 'No se pudo leer tu música. Toca para reintentar.', verMas: 'Ver más',
     cargandoMusica: 'Cargando música…', eligePrimero: 'Primero elige algo de tu música.', sinRecientes: 'Aquí aparece lo que pongas desde el panel', nBocinasG: (n) => `${n} bocinas`, bocinasDelGrupoA: (n) => `Bocinas sonando en el grupo: ${n}`,
     sonandoGrupo: 'Sonando en el grupo', desagrupar: 'Desagrupar', principalC: 'Principal', notaDesagrupar: 'Al desagrupar, la música sigue en las demás bocinas.', masBocinas: (b, n) => `${b} + ${n} ${n === 1 ? 'bocina' : 'bocinas'}`,
-    bocinasT: 'Bocinas', volGrupo: 'Volumen del grupo', volGrupoAyuda: 'Sube o baja todas las bocinas del grupo a la vez.', unir: 'Unir', enGrupo: 'En el grupo', principal: 'Principal del grupo', libre: 'Libre',
+    bocinasT: 'Bocinas', volGrupo: 'Volumen del grupo', volGrupoAyuda: 'Sube o baja todas las bocinas del grupo a la vez.', volUnaAyuda: 'Sube o baja el volumen de esta bocina.', unir: 'Unir', enGrupo: 'En el grupo', principal: 'Principal del grupo', libre: 'Libre',
     unirA: (b) => `Unir ${b} al grupo`, sacarDe: (b) => `Sacar ${b} del grupo`, volDe: (b) => `Volumen de ${b}`, volPorBocina: 'Volumen por bocina', zonasT: 'Zonas', reproducirItem: (n) => `Reproducir ${n}`,
     limiteSpotify: (z) => `Spotify ya está sonando en ${z}. Una cuenta de Spotify pone una sola música a la vez.`, unirSonando: 'Unir a lo que suena', ponerAqui: 'Poner aquí',
     reintentando: 'Spotify estaba ocupado. Reintentando…', spotifyAtorado: 'Spotify sigue ocupado. Reinicia Music Assistant (Ajustes → Complementos) e intenta de nuevo.',
@@ -1310,7 +1317,7 @@ const TXT = {
     buscarMusica: 'Search your music', sinItems: 'No music in this section', cargando: 'Loading…', errorBib: 'Could not read your music. Tap to retry.', verMas: 'Show more',
     cargandoMusica: 'Loading music…', eligePrimero: 'Pick something from your music first.', sinRecientes: 'What you play from the panel shows up here', nBocinasG: (n) => `${n} speakers`, bocinasDelGrupoA: (n) => `Speakers playing in the group: ${n}`,
     sonandoGrupo: 'Playing in the group', desagrupar: 'Ungroup', principalC: 'Leader', notaDesagrupar: 'When you ungroup a speaker, the music keeps playing on the others.', masBocinas: (b, n) => `${b} + ${n} ${n === 1 ? 'speaker' : 'speakers'}`,
-    bocinasT: 'Speakers', volGrupo: 'Group volume', volGrupoAyuda: 'Turns every speaker in the group up or down at once.', unir: 'Join', enGrupo: 'In group', principal: 'Group leader', libre: 'Free',
+    bocinasT: 'Speakers', volGrupo: 'Group volume', volGrupoAyuda: 'Turns every speaker in the group up or down at once.', volUnaAyuda: 'Turns this speaker up or down.', unir: 'Join', enGrupo: 'In group', principal: 'Group leader', libre: 'Free',
     unirA: (b) => `Add ${b} to the group`, sacarDe: (b) => `Remove ${b} from the group`, volDe: (b) => `${b} volume`, volPorBocina: 'Volume per speaker', zonasT: 'Zones', reproducirItem: (n) => `Play ${n}`,
     limiteSpotify: (z) => `Spotify is already playing on ${z}. One Spotify account plays one thing at a time.`, unirSonando: 'Join what is playing', ponerAqui: 'Play here',
     reintentando: 'Spotify was busy. Retrying…', spotifyAtorado: 'Spotify is still busy. Restart Music Assistant (Settings → Add-ons) and try again.',
@@ -2409,6 +2416,10 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .senal.alta~.pop{top:56px}
 .mus-chipg{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 10px;border-radius:17px;border:1px solid rgba(255,255,255,0.32);background:rgba(255,226,176,0.16);color:#FFFFFF;font:500 13px Inter,sans-serif;cursor:pointer}
 .mus-chipg svg{stroke:currentColor}
+.mus-vol .fila-et{flex-wrap:wrap;row-gap:8px}
+.mus-vt,.mus-vn,.mus-chipg{white-space:nowrap}
+.mus-chipg{flex:none}
+.mus-vd{margin-left:auto}
 .gm-lista{display:flex;flex-direction:column}
 .gm-fila{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,0.14)}
 .gm-fila:first-child{border-top:0}
@@ -3587,6 +3598,13 @@ function ordenesVolumenGrupo(grupo, estados, nuevo) {
     .map((k) => ({ dominio: 'media_player', servicio: 'volume_set', datos: { entity_id: k, volume_level: nuevos[k] / 100 } }));
 }
 
+// PANEL-19b: al unir, las que llegan quedan con el volumen de la principal (solo las que tienen otro).
+function ordenesIgualarVolumen(principal, ids, estados) {
+  const v = vivoMus(estados[principal]) ? volPct(estados[principal]) : null;
+  if (v === null) return [];
+  return [...new Set([].concat(ids || []))].filter((x) => x && x !== principal && vivoMus(estados[x]) && volPct(estados[x]) !== null && volPct(estados[x]) !== v).map((x) => ordenVolumen(x, v));
+}
+
 const ordenVolumen = (entidad, pct) => ({ dominio: 'media_player', servicio: 'volume_set', datos: { entity_id: entidad, volume_level: Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) / 100 } });
 
 // Qué grupo muestra «Ahora suena»: los que suenan (si no, los que están en pausa); primero el del cuarto de
@@ -3859,7 +3877,7 @@ function htmlAhora(modelo, estados, idioma, vista, el) {
     `<div class="pop vidrio" role="dialog" aria-label="${esc(T.controlesMusica)}">` +
     `<div class="pop-cab"><span class="pop-tapa" aria-hidden="true">${tv ? svg(ICONOS.tv, 22) : portada ? `<img src="${esc(portada)}" alt="" data-tapa="${esc(portada)}">` : svg(ICONOS.musica, 22)}</span><span class="pop-tx"><span class="pop-est">${esc(est)}</span><span class="pop-tit">${esc(textoCorto(a.media_title, 48) || T.sonando)}</span><span class="pop-gr">${esc(etiquetaGrupo(g, modelo.musica, estados, idioma))}</span></span><button class="pop-x" data-pop-cerrar="1" aria-label="${esc(T.cerrar)}">${svg(ICONOS.cerrar, 18)}</button></div>` +
     (tv ? '' : `<div class="pop-ctl">${b('anterior', ICONOS.anterior, T.anterior)}<button class="pop-play" data-mus="play" data-principal="${p}" aria-label="${esc(T.reproducirPausar)}">${svg(e.state === 'playing' ? ICONOS.pausa : ICONOS.play, 22)}</button>${b('siguiente', ICONOS.siguiente, T.siguiente)}</div>`) +
-    `<div class="pop-vol"><button class="pop-btn${mudo ? ' on' : ''}" data-mus="silencio" data-principal="${p}" aria-pressed="${mudo ? 'true' : 'false'}" aria-label="${esc(mudo ? T.quitarSilencio : T.silenciar)}">${svg(mudo ? ICONOS.silencio : ICONOS.sonido, 18)}</button><div class="desl"><i style="width:${v}%"></i><input type="range" min="0" max="100" step="1" value="${v}" data-mus-vol="grupo" data-principal="${p}" aria-label="${esc(T.volGrupo)}"></div><span class="pop-num">${esc(`${v} %`)}</span></div>` +
+    `<div class="pop-vol"><button class="pop-btn${mudo ? ' on' : ''}" data-mus="silencio" data-principal="${p}" aria-pressed="${mudo ? 'true' : 'false'}" aria-label="${esc(mudo ? T.quitarSilencio : T.silenciar)}">${svg(mudo ? ICONOS.silencio : ICONOS.sonido, 18)}</button><div class="desl"><i style="width:${v}%"></i><input type="range" min="0" max="100" step="1" value="${v}" data-mus-vol="grupo" data-principal="${p}" aria-label="${esc(todasDelGrupo(g).length > 1 ? T.volGrupo : T.volumen)}"></div><span class="pop-num">${esc(`${v} %`)}</span></div>` +
     `${pie}</div>`;
   return `<div class="ahora der"><button class="cerrar-fondo" data-pop-cerrar="1" tabindex="-1" aria-label="${esc(T.cerrarMusica)}"></button>${senal}${pop}</div>`;
 }
@@ -3932,7 +3950,9 @@ function htmlMusica(modelo, estados, idioma, vista, ahoraMs) {
   const nG = vivo ? bocinasDelGrupo(g, estados).length : 0;
   const chipG = nG >= 2 ? `<button class="mus-chipg" data-gm-abrir="${p}" aria-haspopup="dialog" aria-label="${esc(T.bocinasDelGrupoA(nG))}"><span class="ecual ${st === 'playing' ? 'sonando' : 'pausa'}" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(T.nBocinasG(nG))}</span>${svg(ICONOS.derecha, 14)}</button>` : '';
   const mudoBtn = `<button class="mus-mute${mudoG ? ' on' : ''}" data-mus="silencio" data-principal="${p}" aria-pressed="${mudoG ? 'true' : 'false'}" aria-label="${esc(mudoG ? T.quitarSilencioGrupo : T.silenciarGrupo)}"${dis}>${svg(mudoG ? ICONOS.silencio : ICONOS.sonido, 18)}</button>`;
-  const master = `<div class="mus-vol"><div class="fila-et"><span class="mus-vt">${esc(T.volGrupo)}</span><span class="mus-vd">${chipG}<span class="mus-vn">${esc(vivo ? (mudoG ? T.silenciado : `${vM} %`) : '–')}</span>${mudoBtn}</span></div><div class="desl mus-desl"><i style="width:${vivo ? vM : 0}%"></i><input type="range" min="0" max="100" step="1" value="${vM}" data-mus-vol="grupo" data-principal="${p}" aria-label="${esc(T.volGrupo)}"${dis}></div><div class="mus-ayuda">${esc(T.volGrupoAyuda)}</div></div>`;
+  // PANEL-19b: «Volumen del grupo» solo con varias bocinas en el grupo.
+  const varias = todos.length > 1;
+  const master = `<div class="mus-vol"><div class="fila-et"><span class="mus-vt">${esc(varias ? T.volGrupo : T.volumen)}</span><span class="mus-vd">${chipG}<span class="mus-vn">${esc(vivo ? (mudoG ? T.silenciado : `${vM} %`) : '–')}</span>${mudoBtn}</span></div><div class="desl mus-desl"><i style="width:${vivo ? vM : 0}%"></i><input type="range" min="0" max="100" step="1" value="${vM}" data-mus-vol="grupo" data-principal="${p}" aria-label="${esc(varias ? T.volGrupo : T.volumen)}"${dis}></div><div class="mus-ayuda">${esc(varias ? T.volGrupoAyuda : T.volUnaAyuda)}</div></div>`;
   const filas = m.bocinas
     .map((d) => {
       const ent = d.entidad;
@@ -5446,7 +5466,13 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         if (hoja) hoja.focus({ preventScroll: true });
         return;
       }
-      this._servicio(ordenUnir(principal, [entidad]));
+      this._unirIgualando(principal, [entidad]);
+    }
+
+    // PANEL-19b: une y deja a las que llegan con el volumen de la principal.
+    async _unirIgualando(principal, ids) {
+      if (!(await this._servicio(ordenUnir(principal, ids)))) return;
+      if (this._hass) for (const o of ordenesIgualarVolumen(principal, ids, this._hass.states)) this._servicio(o);
     }
 
     _quitarAviso() {
@@ -5485,7 +5511,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       if (otro) {
         const ids = todasDelGrupo(mus.sel).filter((x) => x !== otro.grupo.principal);
         this._grupoMusica = otro.grupo.principal;
-        this._servicio(ordenUnir(otro.grupo.principal, ids));
+        this._unirIgualando(otro.grupo.principal, ids);
       }
       this._render();
     }
@@ -5974,6 +6000,6 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
   console.info(`%c VIZIONS PANEL %c ${VERSION_PANEL} `, 'background:#111;color:#FFE2B0', 'background:#FFE2B0;color:#111');
 }
 
-return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenVolumen, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
+return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
 })();
 export const VIZIONS_PANEL = __vp_tarjeta;

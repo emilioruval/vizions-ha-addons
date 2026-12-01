@@ -1,6 +1,6 @@
-// Vizions Panel 0.15.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.16.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 07891f7a012eb0f77f8a21d584d4462c
+// Huella del contenido: e9d7d8b5d1d6d3442f01c236f0835577
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -983,13 +983,48 @@ const __vp_tarjeta = (() => {
 // Con la bocina en la TV, el mini modal y la tarjeta de lo que suena no muestran anterior/play/siguiente (la
 // señal de Casa no cambia). Se probó en la oficina el 24 nov (Arc Ultra, Spotify) con usuario sin admin.
 //
+// VIZIONS-PANEL-18 (0.16.0, mockup aprobado el 30 nov 2026): ventana del ventilador. Mantener presionada la ficha
+// de un ventilador abre su ventana (el toque sigue prendiendo y apagando): velocidad con un botón por paso, modo
+// Auto (preset «auto», si el ventilador lo tiene) y Whoosh (el switch del mismo aparato), dirección (hacia abajo /
+// hacia arriba, con el bit DIRECTION) y la luz del mismo aparato (encender, intensidad, tono solo si su rango de
+// color_temp no es fijo, colores si los da), además de la oscilación de los que la tengan. La luz del aparato y el
+// whoosh salen del registro (mismo device_id; whoosh = translation_key «whoosh» o id terminado en «_whoosh»). En el
+// panel lateral de ventiladores cada tarjeta gana «Más», que abre la ventana. Probado con los Haiku (Big Ass Fans).
+//
+// VIZIONS-PANEL-19 (0.16.0, aprobado el 30 nov 2026): música. Junto a «Volumen del grupo», con 2 o más bocinas en el
+// grupo, un chip «N bocinas» que abre «Sonando en el grupo» (por bocina: Silenciar y Desagrupar; desagrupar a la
+// principal también deja sonando a las demás, probado en casa de Emilio). «Tu música» cambia Radio por Recientes:
+// una lista propia del panel (frontend/set_user_data, llave vizions_panel_recientes, máx. 24) con las playlists y
+// los álbumes que se ponen desde el panel; get_library con order_by last_played_desc no ordena por uso (P1).
+// «Reproducir» desde la primera canción manda la playlist o el álbum como un solo uri (con Apple Music, 85 uris
+// tardaban ~30 s). Mientras arranca la tarjeta dice «Cargando música…» y los controles se bloquean; si Home Assistant
+// contesta con error pero la bocina empieza a sonar en ≤45 s, no hay aviso. ▶ con la cola vacía no manda nada
+// («The queue is empty»): pide elegir música. La señal de Casa, con 2 o más bocinas, va en dos renglones
+// («Cuarto + 1 bocina» abajo).
+//
+// VIZIONS-PANEL-20 (0.16.0, aprobado el 30 nov 2026): timbre. Solo la tarjeta que lleva `timbre: binary_sensor.<x>`
+// (la tablet designada; en Peter, la del Living Room) lo vigila. Cuando ese sensor pasa a «on» en vivo (desde off,
+// o desde unavailable/unknown, y con el cambio de hace menos de 30 s; nunca al cargar) se abre encima de todo
+// «Tocan a la puerta» con el video en vivo de la cámara del mismo aparato (o `timbre_camara: camera.<x>`) y suena
+// un «ding-dong» hecho en la tablet (WebAudio). Se cierra con «Cerrar», con Esc o sola a los 60 s; el video corre
+// solo mientras está abierta (timbre de batería). El protector de pantalla de Kiosk Satellite se quita con una
+// automatización de HA, no desde aquí. Probado con el Tapo D210 (Tapo: Cameras Control).
+//
+// VIZIONS-PANEL-21 (0.16.0, aprobado el 30 nov 2026): el dueño ordena las fichas. Con el candado abierto (PANEL-14)
+// o siendo administrador, junto a «Accesos rápidos» y sobre la fila de cada cuarto sale «Ordenar»: las fichas (y
+// las tarjetas de grupo de luces, persianas y ventiladores) se arrastran con el dedo; «Listo» guarda, «Cancelar»
+// no, «Restablecer» vuelve al orden automático. Se guarda por usuario de HA (frontend/set_user_data, llave
+// vizions_panel_orden → { casa: [clave…], <area_id>: [clave…] }; las tablets con el usuario `tablet` comparten
+// el orden). Lo nuevo va al final en el orden automático; lo que ya no existe se ignora. Si el orden guardado no se
+// pudo leer, no se ofrece «Ordenar» (se borraría el de las otras filas).
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.15.0';
+const VERSION_PANEL = '0.16.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -1193,6 +1228,8 @@ const TXT = {
     errorRegistro: 'No se pudo leer Home Assistant. Reintentando…',
     errorOrden: 'No se pudo enviar la orden. Intenta de nuevo.',
     cuartos: 'Cuartos', accesos: 'Accesos rápidos',
+    ordenar: 'Ordenar', ordenandoT: 'Ordenando', restablecer: 'Restablecer', errorGuardarOrden: 'No se pudo guardar el orden. Quedó el de antes.', arrastraOrden: 'Arrastra las fichas para ordenarlas',
+    tocanPuerta: 'Tocan a la puerta', cierraSola: 'Se cierra sola en 60 s', timbreT: 'Timbre', sinCamaraTimbre: 'El timbre no tiene cámara',
     camaras: 'Cámaras', enLinea: (n) => `${n} EN LÍNEA`, sinConexionN: (n) => `${n} SIN CONEXIÓN`, sinConexion: 'Sin conexión', enVivo: 'EN VIVO', verTodas: 'Ver todas', pantallaCompleta: 'Pantalla completa', salirPantalla: 'Salir de pantalla completa', abrirCamara: (n) => `Abrir ${n} en grande`, camarasChip: (n) => (n === 1 ? '1 en línea' : `${n} en línea`),
     brillo: 'Brillo', tono: 'Tono de blanco', tonos: { 2700: 'Cálido', 4000: 'Neutro', 6500: 'Frío' }, color: 'Color',
     colores: { ambar: 'Ámbar', coral: 'Coral', rosa: 'Rosa', violeta: 'Violeta', azul: 'Azul', turquesa: 'Turquesa' },
@@ -1207,8 +1244,10 @@ const TXT = {
     audioCasa: 'Audio de la casa', audioDe: (c) => `Audio · ${c}`, abrirAudio: 'Abrir el audio', sinImagen: 'Sin imagen', tocaVivo: 'Toca para ver en vivo',
     ahoraSuena: 'Ahora suena', musPausa: 'En pausa', silenciado: 'Silenciado', zonas: (n) => `${n} zonas`, abrirMusica: 'Abrir Música', cerrarMusica: 'Cerrar controles de música', controlesMusica: 'Controles de música',
     sonandoEn: (g) => `Sonando en ${g}`, enPausaEn: (g) => `En pausa en ${g}`, listaEn: (g) => `Lista en ${g}`, eligeMusica: 'Elige algo de tu música', bocinasN: (n) => (n === 1 ? '1 bocina' : `${n} bocinas`),
-    aleatorio: 'Aleatorio', repetir: 'Repetir', tuMusica: 'Tu música', secciones: { playlist: 'Playlists', album: 'Álbumes', radio: 'Radio', favoritos: 'Favoritos' }, tipoItem: { playlist: 'Playlist', album: 'Álbum', radio: 'Estación', track: 'Canción' },
+    aleatorio: 'Aleatorio', repetir: 'Repetir', tuMusica: 'Tu música', secciones: { playlist: 'Playlists', album: 'Álbumes', radio: 'Radio', recientes: 'Recientes', favoritos: 'Favoritos' }, tipoItem: { playlist: 'Playlist', album: 'Álbum', radio: 'Estación', track: 'Canción' },
     buscarMusica: 'Buscar en tu música', sinItems: 'No hay música en esta sección', cargando: 'Cargando…', errorBib: 'No se pudo leer tu música. Toca para reintentar.', verMas: 'Ver más',
+    cargandoMusica: 'Cargando música…', eligePrimero: 'Primero elige algo de tu música.', sinRecientes: 'Aquí aparece lo que pongas desde el panel', nBocinasG: (n) => `${n} bocinas`, bocinasDelGrupoA: (n) => `Bocinas sonando en el grupo: ${n}`,
+    sonandoGrupo: 'Sonando en el grupo', desagrupar: 'Desagrupar', principalC: 'Principal', notaDesagrupar: 'Al desagrupar, la música sigue en las demás bocinas.', masBocinas: (b, n) => `${b} + ${n} ${n === 1 ? 'bocina' : 'bocinas'}`,
     bocinasT: 'Bocinas', volGrupo: 'Volumen del grupo', volGrupoAyuda: 'Sube o baja todas las bocinas del grupo a la vez.', unir: 'Unir', enGrupo: 'En el grupo', principal: 'Principal del grupo', libre: 'Libre',
     unirA: (b) => `Unir ${b} al grupo`, sacarDe: (b) => `Sacar ${b} del grupo`, volDe: (b) => `Volumen de ${b}`, volPorBocina: 'Volumen por bocina', zonasT: 'Zonas', reproducirItem: (n) => `Reproducir ${n}`,
     limiteSpotify: (z) => `Spotify ya está sonando en ${z}. Una cuenta de Spotify pone una sola música a la vez.`, unirSonando: 'Unir a lo que suena', ponerAqui: 'Poner aquí',
@@ -1228,6 +1267,7 @@ const TXT = {
     ventiladores: (n) => `${n} ventiladores`, ventiladores2: 'Ventiladores', ventiladoresDe: (on, n) => (on === 0 ? 'Todos apagados' : on === n ? 'Todos encendidos' : `${on} de ${n} encendidos`),
     ventiladoresCasa: 'Ventiladores de la casa', ventiladoresDeCuarto: (c) => `Ventiladores · ${c}`, abrirVentiladores: 'Abrir los ventiladores', apagarTodos: 'Apagar todos', encenderTodos: 'Encender todos',
     velocidad: 'Velocidad', velDe: (v, n) => `Vel. ${v} de ${n}`, oscilacion: 'Oscilación', encendidoV: 'Encendido',
+    modoVent: 'Modo', autoV: 'Auto', whoosh: 'Whoosh', direccion: 'Dirección', haciaAbajo: 'Hacia abajo', haciaArriba: 'Hacia arriba', luzVent: 'Luz', luzDe: (n) => `Luz de ${n}`, deN: (k, n) => `${k} de ${n}`, masControles: (n) => `Más controles de ${n}`, mas2: 'Más',
     aires: (n) => `${n} aires`, encendidosN: (n) => (n === 1 ? '1 encendido' : `${n} encendidos`), apagadosMin: 'apagados', adentro: (t) => `${t}° adentro`,
     airesCasa: 'Aires de la casa', airesDe: (c) => `Aires · ${c}`, abrirAires: 'Abrir los aires', abrirCamaras: 'Abrir las cámaras', camarasLat: (n) => `Cámaras · ${n} en línea`,
     clima: { 'clear-night': 'DESPEJADO', cloudy: 'NUBLADO', exceptional: 'EXCEPCIONAL', fog: 'NIEBLA', hail: 'GRANIZO', lightning: 'TORMENTA', 'lightning-rainy': 'TORMENTA', partlycloudy: 'PARCIALMENTE NUBLADO', pouring: 'AGUACERO', rainy: 'LLUVIA', snowy: 'NIEVE', 'snowy-rainy': 'AGUANIEVE', sunny: 'SOLEADO', windy: 'VIENTO', 'windy-variant': 'VIENTO' },
@@ -1250,6 +1290,8 @@ const TXT = {
     errorRegistro: 'Could not read Home Assistant. Retrying…',
     errorOrden: 'The command could not be sent. Please try again.',
     cuartos: 'Rooms', accesos: 'Quick access',
+    ordenar: 'Reorder', ordenandoT: 'Reordering', restablecer: 'Reset', errorGuardarOrden: 'Could not save the order. The previous one is kept.', arrastraOrden: 'Drag the tiles to reorder them',
+    tocanPuerta: 'Someone is at the door', cierraSola: 'Closes by itself in 60 s', timbreT: 'Doorbell', sinCamaraTimbre: 'The doorbell has no camera',
     camaras: 'Cameras', enLinea: (n) => `${n} ONLINE`, sinConexionN: (n) => `${n} OFFLINE`, sinConexion: 'Offline', enVivo: 'LIVE', verTodas: 'View all', pantallaCompleta: 'Full screen', salirPantalla: 'Exit full screen', abrirCamara: (n) => `Open ${n} full size`, camarasChip: (n) => `${n} online`,
     brillo: 'Brightness', tono: 'White tone', tonos: { 2700: 'Warm', 4000: 'Neutral', 6500: 'Cool' }, color: 'Color',
     colores: { ambar: 'Amber', coral: 'Coral', rosa: 'Pink', violeta: 'Violet', azul: 'Blue', turquesa: 'Turquoise' },
@@ -1264,8 +1306,10 @@ const TXT = {
     audioCasa: 'Home audio', audioDe: (c) => `Audio · ${c}`, abrirAudio: 'Open audio', sinImagen: 'No image', tocaVivo: 'Tap to watch live',
     ahoraSuena: 'Now playing', musPausa: 'Paused', silenciado: 'Muted', zonas: (n) => `${n} zones`, abrirMusica: 'Open Music', cerrarMusica: 'Close music controls', controlesMusica: 'Music controls',
     sonandoEn: (g) => `Playing on ${g}`, enPausaEn: (g) => `Paused on ${g}`, listaEn: (g) => `Ready on ${g}`, eligeMusica: 'Pick something from your music', bocinasN: (n) => (n === 1 ? '1 speaker' : `${n} speakers`),
-    aleatorio: 'Shuffle', repetir: 'Repeat', tuMusica: 'Your music', secciones: { playlist: 'Playlists', album: 'Albums', radio: 'Radio', favoritos: 'Favorites' }, tipoItem: { playlist: 'Playlist', album: 'Album', radio: 'Station', track: 'Song' },
+    aleatorio: 'Shuffle', repetir: 'Repeat', tuMusica: 'Your music', secciones: { playlist: 'Playlists', album: 'Albums', radio: 'Radio', recientes: 'Recent', favoritos: 'Favorites' }, tipoItem: { playlist: 'Playlist', album: 'Album', radio: 'Station', track: 'Song' },
     buscarMusica: 'Search your music', sinItems: 'No music in this section', cargando: 'Loading…', errorBib: 'Could not read your music. Tap to retry.', verMas: 'Show more',
+    cargandoMusica: 'Loading music…', eligePrimero: 'Pick something from your music first.', sinRecientes: 'What you play from the panel shows up here', nBocinasG: (n) => `${n} speakers`, bocinasDelGrupoA: (n) => `Speakers playing in the group: ${n}`,
+    sonandoGrupo: 'Playing in the group', desagrupar: 'Ungroup', principalC: 'Leader', notaDesagrupar: 'When you ungroup a speaker, the music keeps playing on the others.', masBocinas: (b, n) => `${b} + ${n} ${n === 1 ? 'speaker' : 'speakers'}`,
     bocinasT: 'Speakers', volGrupo: 'Group volume', volGrupoAyuda: 'Turns every speaker in the group up or down at once.', unir: 'Join', enGrupo: 'In group', principal: 'Group leader', libre: 'Free',
     unirA: (b) => `Add ${b} to the group`, sacarDe: (b) => `Remove ${b} from the group`, volDe: (b) => `${b} volume`, volPorBocina: 'Volume per speaker', zonasT: 'Zones', reproducirItem: (n) => `Play ${n}`,
     limiteSpotify: (z) => `Spotify is already playing on ${z}. One Spotify account plays one thing at a time.`, unirSonando: 'Join what is playing', ponerAqui: 'Play here',
@@ -1285,6 +1329,7 @@ const TXT = {
     ventiladores: (n) => `${n} fans`, ventiladores2: 'Fans', ventiladoresDe: (on, n) => (on === 0 ? 'All off' : on === n ? 'All on' : `${on} of ${n} on`),
     ventiladoresCasa: 'Home fans', ventiladoresDeCuarto: (c) => `Fans · ${c}`, abrirVentiladores: 'Open fans', apagarTodos: 'Turn all off', encenderTodos: 'Turn all on',
     velocidad: 'Speed', velDe: (v, n) => `Speed ${v} of ${n}`, oscilacion: 'Oscillation', encendidoV: 'On',
+    modoVent: 'Mode', autoV: 'Auto', whoosh: 'Whoosh', direccion: 'Direction', haciaAbajo: 'Downward', haciaArriba: 'Upward', luzVent: 'Light', luzDe: (n) => `${n} light`, deN: (k, n) => `${k} of ${n}`, masControles: (n) => `More controls for ${n}`, mas2: 'More',
     aires: (n) => `${n} A/C units`, encendidosN: (n) => `${n} on`, apagadosMin: 'off', adentro: (t) => `${t}° inside`,
     airesCasa: 'Home A/C', airesDe: (c) => `A/C · ${c}`, abrirAires: 'Open A/C', abrirCamaras: 'Open cameras', camarasLat: (n) => `Cameras · ${n} online`,
     clima: { 'clear-night': 'CLEAR', cloudy: 'CLOUDY', exceptional: 'EXCEPTIONAL', fog: 'FOG', hail: 'HAIL', lightning: 'STORM', 'lightning-rainy': 'STORM', partlycloudy: 'PARTLY CLOUDY', pouring: 'POURING', rainy: 'RAIN', snowy: 'SNOW', 'snowy-rainy': 'SLEET', sunny: 'SUNNY', windy: 'WINDY', 'windy-variant': 'WINDY' },
@@ -1323,6 +1368,11 @@ const ICONOS = {
   engrane: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   candado: 'M7 11V7a5 5 0 0 1 9.9-1 M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z',
   borrar: 'M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z M18 9l-6 6 M12 9l6 6',
+  autoVent: 'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1 M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  whoosh: 'M3 8h10a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M3 16h7', flechaAbajo: 'M12 5v14 M6 13l6 6 6-6', flechaArriba: 'M12 19V5 M6 11l6-6 6 6',
+  desagrupar: 'M9 12h11 M16 8l4 4-4 4 M4 5v14',
+  timbre: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2 M10 21h4',
+  agarre: 'M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01',
   izquierda: 'M15 6l-6 6 6 6', tv: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z M8 21h8 M12 17v4',
 };
 const iconoDe = (d) => (d.tipo === 'luz' ? ICONOS[d.entidad.startsWith('switch.') ? 'switch' : 'light'] : ICONOS[d.tipo] || ICONOS.escena);
@@ -1414,10 +1464,130 @@ const camaraEnLinea = (estado) => !!estado && !['unavailable', 'unknown'].includ
 // PANEL-06: ¿la cámara da video (stream)? Es lo que permite verla sin foto.
 const camaraConVideo = (estado) => (Number(estado?.attributes?.supported_features) & CAM_STREAM) === CAM_STREAM;
 
+// ------------------------------------------------------------------ PANEL-21: orden de las fichas
+
+const LLAVE_ORDEN = 'vizions_panel_orden';
+const CLAVE_FILA = /^[A-Za-z0-9_]{1,64}$/;
+// Lo guardado → { fila: [clave…] } limpio (filas con nombre válido, claves texto sin repetir).
+function ordenValido(v) {
+  const salida = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return salida;
+  for (const [k, l] of Object.entries(v)) {
+    if (!CLAVE_FILA.test(k) || !Array.isArray(l)) continue;
+    const u = [...new Set(l.filter((x) => typeof x === 'string' && x && x.length <= 120))].slice(0, 300);
+    if (u.length) salida[k] = u;
+  }
+  return salida;
+}
+// [{ clave, html }] en el orden guardado; lo que no está en la lista va al final, en el orden que traía.
+function ordenarPiezas(piezas, claves) {
+  if (!Array.isArray(claves) || !claves.length) return piezas;
+  const pos = new Map();
+  claves.forEach((c, i) => {
+    if (typeof c === 'string' && !pos.has(c)) pos.set(c, i);
+  });
+  const conocidas = piezas.filter((p) => pos.has(p.clave)).sort((a, b) => pos.get(a.clave) - pos.get(b.clave));
+  return [...conocidas, ...piezas.filter((p) => !pos.has(p.clave))];
+}
+// Mueve `clave` al lugar i (contado sin ella). Si no está, la lista igual.
+function moverA(claves, clave, i) {
+  const l = claves.filter((x) => x !== clave);
+  if (l.length === claves.length) return claves.slice();
+  l.splice(Math.max(0, Math.min(l.length, Math.round(Number(i) || 0))), 0, clave);
+  return l;
+}
+// La pieza con su clave (para ordenarla) y, ordenando, la agarradera. Va en data-ord: data-clave ya es de la
+// hoja de la clave (PANEL-14) y la tomaría el candado.
+function marcarPieza(html, clave, ordenando = false) {
+  let h = html.replace(/^<([a-z]+)/, `<$1 data-ord="${esc(clave)}"`);
+  if (ordenando) h = h.replace(/<\/([a-z]+)>$/, `<span class="agarre" aria-hidden="true">${svg(ICONOS.agarre, 20)}</span></$1>`);
+  return h;
+}
+// La barra de arriba de una fila: «Ordenar» o, ordenando, Restablecer / Cancelar / Listo.
+function barraOrden(fila, titulo, ordenando, idioma) {
+  const T = TXT[idioma];
+  const et = ordenando ? [titulo, T.ordenandoT].filter(Boolean).join(' · ') : titulo;
+  const bts = ordenando
+    ? `<button class="ord-btn suave" data-orden="restablecer">${esc(T.restablecer)}</button><button class="ord-btn" data-orden="cancelar">${esc(T.cancelar)}</button><button class="ord-btn listo2" data-orden="listo">${esc(T.listo)}</button>`
+    : `<button class="ord-btn" data-ordenar="${esc(fila)}" aria-label="${esc(T.arrastraOrden)}">${esc(T.ordenar)}</button>`;
+  return `<div class="ord-barra der">${et ? `<span class="etiqueta">${esc(et)}</span>` : ''}<span class="ord-esp"></span>${bts}</div>`;
+}
+
+// ------------------------------------------------------------------ PANEL-20: timbre
+
+const TIMBRE_ABIERTO_MS = 60000;
+const TIMBRE_FRESCO_MS = 30000;
+const ID_TIMBRE = /^binary_sensor\.[a-z0-9_]+$/;
+const ID_CAMARA_TIMBRE = /^camera\.[a-z0-9_]+$/;
+// ¿Tocaron? El sensor pasó a «on» desde off (o desde unavailable/unknown: un timbre de batería que despierta),
+// y el cambio es reciente. `antes` = { state } que se vio la vez anterior (null si no existía).
+function timbreToco(antes, ahora, ahoraMs = Date.now()) {
+  if (!antes || !ahora || ahora.state !== 'on' || !['off', 'unavailable', 'unknown'].includes(antes.state)) return false;
+  const t = Date.parse(ahora.last_changed || '');
+  return !Number.isFinite(t) || ahoraMs - t <= TIMBRE_FRESCO_MS;
+}
+// La cámara del timbre: la que se puso en la tarjeta, o la del mismo aparato (primero la que da video, luego la
+// «hd», luego por id). null si no hay.
+function camaraDelTimbre(entidades, sensor, estados = {}, elegida = '') {
+  if (typeof elegida === 'string' && ID_CAMARA_TIMBRE.test(elegida)) return elegida;
+  const reg = (entidades || []).find((e) => e && e.entity_id === sensor);
+  if (!reg || !reg.device_id) return null;
+  const cams = (entidades || []).filter((e) => e && e.device_id === reg.device_id && !e.disabled_by && typeof e.entity_id === 'string' && ID_CAMARA_TIMBRE.test(e.entity_id));
+  const puntos = (e) => (camaraConVideo(estados[e.entity_id]) ? 2 : 0) + (/(^|_)hd(_|$)/.test(e.entity_id.split('.')[1]) ? 1 : 0);
+  cams.sort((a, b) => puntos(b) - puntos(a) || (a.entity_id < b.entity_id ? -1 : 1));
+  return cams.length ? cams[0].entity_id : null;
+}
+function horaTimbre(ms, zona = '', idioma = 'es') {
+  const op = { hour: '2-digit', minute: '2-digit', hour12: false };
+  const loc = idioma === 'en' ? 'en-GB' : 'es-MX';
+  try {
+    return new Intl.DateTimeFormat(loc, zona ? { ...op, timeZone: zona } : op).format(new Date(ms));
+  } catch {
+    return new Intl.DateTimeFormat(loc, op).format(new Date(ms));
+  }
+}
+// «Ding-dong» hecho en la tablet (sin archivos): dos notas con caída suave. true si sonó.
+function sonarTimbre(Ctx = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null) {
+  if (!Ctx) return false;
+  try {
+    const ctx = new Ctx();
+    if (ctx.state === 'suspended' && typeof ctx.resume === 'function') ctx.resume();
+    const t0 = ctx.currentTime + 0.05;
+    const nota = (f, t, d) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t);
+      o.stop(t + d + 0.05);
+    };
+    nota(659.25, t0, 0.9);
+    nota(523.25, t0 + 0.55, 1.3);
+    setTimeout(() => {
+      try {
+        ctx.close();
+      } catch {
+        /* ya cerrado */
+      }
+    }, 2500);
+    return true;
+  } catch (e) {
+    console.warn('[vizions-panel] timbre', e);
+    return false;
+  }
+}
+
 // ------------------------------------------------------------------ modelo (sin DOM: se prueba en Node)
 
 // PANEL-11: ventiladores (`fan.`). Solo el panel: src/tipos.mjs (la lista de la TV del huésped) no los conoce.
-const FAN_VELOCIDAD = 1, FAN_OSCILAR = 2; // FanEntityFeature
+const FAN_VELOCIDAD = 1, FAN_OSCILAR = 2, FAN_DIRECCION = 4, FAN_PRESET = 8; // FanEntityFeature
+// PANEL-18: el preset «auto» (Big Ass Fans y otros) solo si el ventilador lo anuncia en preset_modes.
+const tieneAuto = (a) => tieneBit(a, FAN_PRESET) && Array.isArray(a?.preset_modes) && a.preset_modes.includes('auto');
 const tieneBit = (a, b) => (Number(a?.supported_features) & b) === b;
 // Cuántos botones de velocidad: los pasos de HA (100 / percentage_step) si son de 2 a 10; con pasos muy finos
 // (de 1 en 1) se dan 4; sin velocidad (o un solo paso), 0.
@@ -1435,6 +1605,9 @@ const TIPOS_PANEL = Object.freeze({
       const caps = ['encender', 'apagar'];
       if (pasosVentilador(atributos)) caps.push('velocidad');
       if (tieneBit(atributos, FAN_OSCILAR)) caps.push('oscilar');
+      // PANEL-18: dirección y modo Auto.
+      if (tieneBit(atributos, FAN_DIRECCION)) caps.push('direccion');
+      if (tieneAuto(atributos)) caps.push('auto');
       return caps;
     },
     estadoDe(_dominio, e) {
@@ -1448,6 +1621,8 @@ const TIPOS_PANEL = Object.freeze({
         salida.nivel = salida.encendido && p !== null && p > 0 ? Math.max(1, Math.min(n, Math.round((p * n) / 100))) : 0;
       }
       if (typeof a.oscillating === 'boolean') salida.oscilando = a.oscillating;
+      if (a.direction === 'forward' || a.direction === 'reverse') salida.direccion = a.direction;
+      salida.auto = a.preset_mode === 'auto';
       return salida;
     },
     acciones: Object.freeze({
@@ -1461,6 +1636,12 @@ const TIPOS_PANEL = Object.freeze({
         validar: ({ valor }) => typeof valor === 'boolean',
         servicio: (_d, { valor }) => ({ dominio: 'fan', servicio: 'oscillate', datos: { oscillating: valor } }),
       }),
+      // PANEL-18
+      direccion: Object.freeze({
+        validar: ({ valor }) => valor === 'forward' || valor === 'reverse',
+        servicio: (_d, { valor }) => ({ dominio: 'fan', servicio: 'set_direction', datos: { direction: valor } }),
+      }),
+      auto: Object.freeze({ validar: () => true, servicio: () => ({ dominio: 'fan', servicio: 'set_preset_mode', datos: { preset_mode: 'auto' } }) }),
     }),
   }),
 });
@@ -1477,6 +1658,21 @@ function ventiladoresEtiquetados({ etiquetas = [], dispositivos = [], entidades 
   const tiene = (x) => Array.isArray(x?.labels) && x.labels.some((l) => marcas.has(l));
   const aparatos = new Map(dispositivos.map((d) => [d.id, d]));
   const amigable = new Map(estados.map((x) => [x.entity_id, x.attributes?.friendly_name]));
+  // PANEL-18: la luz y el whoosh del mismo aparato (registro: mismo device_id y misma integración). Un
+  // ventilador hecho con «Mostrar como» (switch_as_x, p. ej. un Shelly de dos canales) no toma extras: la otra
+  // luz de ese aparato puede ser la del cuarto, no la del ventilador.
+  const porId = (a, b) => (a.entity_id < b.entity_id ? -1 : 1);
+  const extrasDe = (e) => {
+    if (!e.device_id || e.platform === 'switch_as_x') return null;
+    const hermanas = entidades.filter((x) => x && x !== e && x.device_id === e.device_id && x.platform === e.platform && typeof x.entity_id === 'string' && !x.disabled_by);
+    const luz = hermanas.filter((x) => /^light\.[a-z0-9_]+$/.test(x.entity_id)).sort(porId)[0];
+    const sw = hermanas.filter((x) => /^switch\.[a-z0-9_]+$/.test(x.entity_id));
+    const wh = sw.filter((x) => x.translation_key === 'whoosh').sort(porId)[0] || sw.filter((x) => /_whoosh$/.test(x.entity_id)).sort(porId)[0];
+    const ex = {};
+    if (luz) ex.luz = luz.entity_id;
+    if (wh) ex.whoosh = wh.entity_id;
+    return Object.keys(ex).length ? ex : null;
+  };
   return entidades
     .filter((e) => typeof e?.entity_id === 'string' && /^fan\.[a-z0-9_]+$/.test(e.entity_id) && !e.disabled_by)
     .filter((e) => {
@@ -1487,7 +1683,8 @@ function ventiladoresEtiquetados({ etiquetas = [], dispositivos = [], entidades 
     .sort((a, b) => (a.entity_id < b.entity_id ? -1 : 1))
     .map((e) => {
       const es = String(amigable.get(e.entity_id) || e.name || e.original_name || e.entity_id.split('.')[1].replace(/_/g, ' ')).trim().replace(/\s+/g, ' ');
-      return { id: `ventilador-${e.entity_id.split('.')[1].replace(/_+/g, '-')}`, tipo: 'ventilador', entidad: e.entity_id, nombre: { es, en: traducirNombre(es, { tipo: 'ventilador' }) || es } };
+      const ex = extrasDe(e);
+      return { id: `ventilador-${e.entity_id.split('.')[1].replace(/_+/g, '-')}`, tipo: 'ventilador', entidad: e.entity_id, nombre: { es, en: traducirNombre(es, { tipo: 'ventilador' }) || es }, ...(ex ? { extras: ex } : {}) };
     });
 }
 
@@ -1655,7 +1852,7 @@ function fichaDe(d, estados, idioma = 'es') {
     }
   } else if (d.tipo === 'ventilador') {
     f.on = est.encendido;
-    f.sub = !est.encendido ? T.apagado : est.pasos && est.nivel ? T.velDe(est.nivel, est.pasos) : T.encendidoV;
+    f.sub = !est.encendido ? T.apagado : est.auto ? T.autoV : est.pasos && est.nivel ? T.velDe(est.nivel, est.pasos) : T.encendidoV;
     if (est.encendido && est.pasos && num(est.porcentaje) !== null) f.pct = est.porcentaje;
   } else if (d.tipo === 'bocina') {
     f.on = est.estado === 'sonando';
@@ -1733,9 +1930,27 @@ function controlesDe(d, estados) {
     c.siguiente = bit(a, SIGUIENTE);
   } else if (d.tipo === 'cortina') {
     c.posicion = bit(a, POSICION) && num(a.current_position) !== null;
+  } else if (d.tipo === 'ventilador') {
+    // PANEL-18: la ventana del ventilador (solo si tiene algo más que encender/apagar).
+    c.vel = caps.includes('velocidad') ? pasosVentilador(a) : 0;
+    c.auto = caps.includes('auto');
+    c.dir = caps.includes('direccion');
+    c.osc = caps.includes('oscilar');
+    const vivo = (id) => !!id && !!estados[id] && !['unavailable', 'unknown'].includes(estados[id].state);
+    c.whoosh = vivo(d.extras?.whoosh) ? d.extras.whoosh : null;
+    if (vivo(d.extras?.luz)) {
+      const cl = controlesDe(luzDelVentilador(d), estados);
+      const la = estados[d.extras.luz].attributes || {};
+      const fijo = num(la.min_color_temp_kelvin) !== null && num(la.min_color_temp_kelvin) === num(la.max_color_temp_kelvin);
+      c.luz = { entidad: d.extras.luz, brillo: !!cl?.brillo, tono: !!cl?.tono && !fijo, color: !!cl?.color };
+    } else c.luz = null;
+    if (!c.vel && !c.auto && !c.dir && !c.osc && !c.whoosh && !c.luz) return null;
   } else return null;
   return c;
 }
+
+// PANEL-18: la luz de un ventilador como dispositivo «luz» (para reusar sus órdenes de la lista blanca).
+const luzDelVentilador = (d) => ({ id: `${d.id}-luz`, tipo: 'luz', entidad: d.extras.luz, nombre: d.nombre });
 
 // Un control de la ventana → orden de Home Assistant, o null si el aparato no lo permite
 // o el valor no es válido. Lo común usa la lista blanca de src/tipos.mjs.
@@ -1766,6 +1981,26 @@ function ordenControl(d, estados, control, valor) {
       return ac.velocidad.validar(p) ? propio(ac.velocidad.servicio(null, p)) : null;
     }
     if (control === 'oscilar') return caps.includes('oscilar') && e.state === 'on' ? propio(ac.oscilar.servicio(null, { valor: a.oscillating !== true })) : null;
+    // PANEL-18: dirección, Auto (en Auto, tocarlo otra vez lo deja a la velocidad de ahora), whoosh y la luz.
+    if (control === 'direccion') return caps.includes('direccion') && ac.direccion.validar({ valor }) && valor !== a.direction ? propio(ac.direccion.servicio(null, { valor })) : null;
+    if (control === 'auto') {
+      if (!caps.includes('auto')) return null;
+      if (a.preset_mode !== 'auto') return propio(ac.auto.servicio());
+      const n = pasosVentilador(a);
+      const p = num(a.percentage);
+      const porcentaje = p !== null && p > 0 ? Math.round(p) : n ? Math.round(100 / n) : null;
+      return porcentaje !== null && caps.includes('velocidad') ? propio(ac.velocidad.servicio(null, { porcentaje })) : null;
+    }
+    const c = controlesDe(d, estados);
+    if (control === 'whoosh') {
+      if (!c?.whoosh) return null;
+      return { dominio: 'switch', servicio: estados[c.whoosh].state === 'on' ? 'turn_off' : 'turn_on', datos: { entity_id: c.whoosh } };
+    }
+    const sub = { 'luz-onoff': 'onoff', 'luz-brillo': 'brillo', 'luz-tono': 'tono', 'luz-color': 'color' }[control];
+    if (sub) {
+      if (!c?.luz || (sub === 'brillo' && !c.luz.brillo) || (sub === 'tono' && !c.luz.tono) || (sub === 'color' && !c.luz.color)) return null;
+      return ordenControl(luzDelVentilador(d), estados, sub, valor);
+    }
     return null;
   }
   const c = controlesDe(d, estados);
@@ -2153,6 +2388,11 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .vt-vel .clm-modo{background:#4A3A28}
 .vt-vel .clm-modo.sel{background:#FFFFFF;color:#633806}
 .vt-osc{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:rgba(255,255,255,0.85)}
+.seg.vel{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+.seg.vel .opc{padding:0;font-size:17px;font-weight:600}
+.ic-opc{display:inline-flex;line-height:0}
+.der-et{display:flex;align-items:center;gap:12px}
+.vt-mas{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .clm.vt:not(.quieta):not(.nodisp){background:#3A2C1E;border-color:#D9B48A}
 .clm.vt:not(.quieta):not(.nodisp) .clm-ic{background:#5A4128;color:#F2D6B3}
 .clm.vt:not(.quieta):not(.nodisp) .clm-sub{color:#E8C9A4}
@@ -2163,6 +2403,46 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .ahora{flex:none;display:flex;justify-content:center;position:relative;z-index:5}
 .senal{position:relative;z-index:5;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 12px;border-radius:18px;color:#FFFFFF;cursor:pointer;font-size:13px;font-weight:500;max-width:min(320px,100%);-webkit-user-select:none;user-select:none}
 .sn-tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.senal .sn-2{display:flex;flex-direction:column;line-height:1.15;text-align:left;min-width:0}
+.senal .sn-2 small{font-size:11px;color:rgba(255,255,255,0.72);font-weight:500}
+.senal.alta{height:46px;border-radius:23px}
+.senal.alta~.pop{top:56px}
+.mus-chipg{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 10px;border-radius:17px;border:1px solid rgba(255,255,255,0.32);background:rgba(255,226,176,0.16);color:#FFFFFF;font:500 13px Inter,sans-serif;cursor:pointer}
+.mus-chipg svg{stroke:currentColor}
+.gm-lista{display:flex;flex-direction:column}
+.gm-fila{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,0.14)}
+.gm-fila:first-child{border-top:0}
+.gm-tx{flex:1;min-width:0}
+.gm-nom{font-size:16px;font-weight:600}
+.gm-est{font-size:13px;color:rgba(255,255,255,0.72);margin-top:2px}
+.gm-btn{height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#FFFFFF;font:500 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.gm-btn.on{background:rgba(255,226,176,0.18);border-color:rgba(255,226,176,0.45)}
+.gm-btn svg{stroke:currentColor}
+.ord-barra{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ord-barra .etiqueta{margin:0}
+.ord-esp{margin-left:auto}
+.ord-btn{height:38px;padding:0 16px;border-radius:19px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#fff;font:500 14px Inter,sans-serif;cursor:pointer}
+.ord-btn.listo2{background:#FFE2B0;color:#141413;border-color:#FFE2B0;font-weight:600}
+.ord-btn.suave{background:transparent;border-color:transparent;color:rgba(255,255,255,0.75)}
+.fila.ordenando [data-ord]{outline:1.5px dashed rgba(255,255,255,0.45);outline-offset:-1px;position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.fila.ordenando .agarre{position:absolute;right:10px;bottom:10px;line-height:0;opacity:.85}
+.fila.ordenando .agarre svg{stroke:#fff}
+.fila.ordenando [data-ord].levantada{box-shadow:0 18px 40px rgba(0,0,0,0.45);outline-color:#FFE2B0;z-index:3;cursor:grabbing}
+.fondo-hoja.timbre-f,.hoja.timbre-h{z-index:10}
+.hoja.timbre-h{max-width:760px;gap:18px}
+.timbre-cab{display:flex;align-items:center;gap:14px}
+.timbre-ic{width:52px;height:52px;border-radius:26px;background:rgba(255,226,176,0.2);display:flex;align-items:center;justify-content:center;flex:none}
+.timbre-ic svg{stroke:#FFE2B0}
+.timbre-vid{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#1a1d21;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.75)}
+.timbre-vid .vivo,.timbre-vid img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.timbre-vid svg{stroke:currentColor}
+.timbre-vivo{position:absolute;left:14px;top:14px;z-index:1;display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,0.45);padding:6px 10px;border-radius:12px;font:600 12px Inter,sans-serif;color:#fff}
+.timbre-vivo i{width:8px;height:8px;border-radius:4px;background:#F09595;display:block}
+.timbre-pie{margin-right:auto;align-self:center}
+.hoja.timbre-h .pie-hoja .listo{flex:0 0 auto;min-width:200px}
+.hoja.confirmar.gm{max-width:520px}
+.mus-ahora.cargando .mus-tit{animation:vp-latido 1.4s ease-in-out infinite}
+@keyframes vp-latido{50%{opacity:.45}}
 .ecual{display:flex;align-items:flex-end;gap:2px;height:12px;flex:none}
 .ecual i{display:block;width:3px;height:6px;border-radius:1px;background:var(--vp-tinte)}
 .ecual i:nth-child(2){height:10px}
@@ -2554,6 +2834,52 @@ function htmlVentana(d, estados, idioma, vista, lugar) {
     if (c.vels.length) cuerpo += bloque(T.ventilador, `<div class="seg">${c.vels.map((m) => opc('vent', m, esc(T.vels[m] || bonito(m)), { sel: a.fan_mode === m })).join('')}</div>`);
     const onoff = c.caps.includes(est.encendido ? 'apagar' : 'encender') ? `<button class="vidrio" data-control="onoff" data-valor="">${esc(est.encendido ? T.apagar : T.encender)}</button>` : '';
     pie = `<div class="pie-hoja">${onoff}${listo}</div>`;
+  } else if (d.tipo === 'ventilador') {
+    // PANEL-18
+    const est = f.estado || {};
+    const prendido = e.state === 'on';
+    if (c.vel) {
+      const botones = Array.from({ length: c.vel }, (_, i) => i + 1)
+        .map((k) => opc('velocidad', k, String(k), { sel: prendido && !est.auto && est.nivel === k, etiqueta: `${T.velocidad} ${k}` }))
+        .join('');
+      cuerpo += bloque(T.velocidad, `<div class="seg vel" style="--n:${c.vel}" role="group" aria-label="${esc(T.velocidad)}">${botones}</div>`, `<span class="cifra">${esc(!prendido ? T.apagado : est.auto ? T.autoV : est.nivel ? T.deN(est.nivel, c.vel) : T.encendidoV)}</span>`);
+    }
+    if (c.auto || c.whoosh) {
+      const ic = (d2) => `<span class="ic-opc">${svg(d2, 18)}</span>`;
+      const auto = c.auto ? opc('auto', '', `${ic(ICONOS.autoVent)}<span>${esc(T.autoV)}</span>`, { sel: prendido && est.auto }) : '';
+      const wh = c.whoosh ? opc('whoosh', '', `${ic(ICONOS.whoosh)}<span>${esc(T.whoosh)}</span>`, { sel: estados[c.whoosh].state === 'on' }) : '';
+      cuerpo += bloque(T.modoVent, `<div class="opciones">${auto}${wh}</div>`);
+    }
+    if (c.dir) {
+      const ic = (d2) => `<span class="ic-opc">${svg(d2, 18)}</span>`;
+      cuerpo += bloque(T.direccion, `<div class="seg">${opc('direccion', 'forward', `${ic(ICONOS.flechaAbajo)}<span>${esc(T.haciaAbajo)}</span>`, { sel: est.direccion === 'forward' })}${opc('direccion', 'reverse', `${ic(ICONOS.flechaArriba)}<span>${esc(T.haciaArriba)}</span>`, { sel: est.direccion === 'reverse' })}</div>`);
+    }
+    if (c.osc) {
+      const osc = prendido && est.oscilando === true;
+      cuerpo += bloque(T.oscilacion, '', `<button class="lz-tg${osc ? ' on' : ''}" role="switch" aria-checked="${osc ? 'true' : 'false'}" data-control="oscilar" data-valor="" aria-label="${esc(T.oscilacion)}"${prendido ? '' : ' disabled'}><i></i></button>`);
+    }
+    if (c.luz) {
+      const le = estados[c.luz.entidad];
+      const la = le.attributes || {};
+      const on = le.state === 'on';
+      const br = num(la.brightness) !== null ? Math.max(1, Math.round((la.brightness / 255) * 100)) : null;
+      const b = valorDe('luz-brillo', on && br !== null ? br : 0);
+      const tg = `<button class="lz-tg${on ? ' on' : ''}" role="switch" aria-checked="${on ? 'true' : 'false'}" data-control="luz-onoff" data-valor="" aria-label="${esc(T.luzDe(f.nombre))}"><i></i></button>`;
+      let cuerpoLuz = c.luz.brillo ? desl('luz-brillo', b || 1, 1, 100, T.brillo) : '';
+      if (c.luz.tono) {
+        const k = on && la.color_mode === 'color_temp' ? num(la.color_temp_kelvin) : null;
+        const cerca = k !== null ? TONOS.reduce((x, y) => (Math.abs(y - k) < Math.abs(x - k) ? y : x)) : null;
+        cuerpoLuz += `<div class="opciones">${TONOS.map((t) => opc('luz-tono', t, `<span class="punto" style="background:${PUNTO_TONO[t]}"></span><span>${esc(T.tonos[t])}</span>`, { sel: t === cerca })).join('')}</div>`;
+      }
+      if (c.luz.color) {
+        const rgb = on && MODOS_COLOR.includes(la.color_mode) && Array.isArray(la.rgb_color) ? la.rgb_color : null;
+        const sel = rgb ? COLORES.find(([, x]) => Math.abs(x[0] - rgb[0]) + Math.abs(x[1] - rgb[1]) + Math.abs(x[2] - rgb[2]) < 60)?.[0] : null;
+        cuerpoLuz += `<div class="opciones">${COLORES.map(([id, x]) => opc('luz-color', id, '', { sel: id === sel, etiqueta: T.colores[id], clase: 'muestra', estilo: `background:rgb(${x.join(',')})` })).join('')}</div>`;
+      }
+      cuerpo += bloque(T.luzVent, cuerpoLuz, `<span class="der-et">${c.luz.brillo ? `<span class="cifra">${esc(on || (arr && arr.control === 'luz-brillo') ? `${b} %` : T.apagada)}</span>` : ''}${tg}</span>`);
+    }
+    const onoff = c.caps.includes(prendido ? 'apagar' : 'encender') ? `<button class="vidrio" data-control="onoff" data-valor="">${esc(prendido ? T.apagar : T.encender)}</button>` : '';
+    pie = `<div class="pie-hoja">${onoff}${listo}</div>`;
   } else if (d.tipo === 'bocina') {
     const est = f.estado;
     const sonando = e.state === 'playing';
@@ -2840,7 +3166,9 @@ function htmlVentilador(d, estados, idioma, lugar) {
     const osc = prendido && est.oscilando === true;
     cuerpo += `<div class="vt-osc"><span>${esc(T.oscilacion)}</span><button class="lz-tg${osc ? ' on' : ''}" role="switch" aria-checked="${osc ? 'true' : 'false'}" data-control="oscilar" data-valor="" data-entidad="${ent}" aria-label="${esc(T.oscilacion)}"${prendido ? '' : ' disabled'}><i></i></button></div>`;
   }
-  return `<div class="${clases.join(' ')}" data-clima="${ent}"><div class="clm-cab"><span class="clm-ic">${icono(d.entidad, ICONOS.ventilador, 22)}</span><span class="clm-tx"><span class="clm-nom">${esc(f.nombre)}</span><span class="clm-sub">${esc(sub)}</span></span>${onoff}</div>${cuerpo}</div>`;
+  // PANEL-18: «Más» abre la ventana del ventilador (si tiene algo más que encender/apagar).
+  const mas = controlesDe(d, estados) ? `<button class="vt-mas" data-vent-mas="${ent}" aria-label="${esc(T.masControles(f.nombre))}">${esc(T.mas2)}</button>` : '';
+  return `<div class="${clases.join(' ')}" data-clima="${ent}"><div class="clm-cab"><span class="clm-ic">${icono(d.entidad, ICONOS.ventilador, 22)}</span><span class="clm-tx"><span class="clm-nom">${esc(f.nombre)}</span><span class="clm-sub">${esc(sub)}</span></span>${mas}${onoff}</div>${cuerpo}</div>`;
 }
 
 // ------------------------------------------------------------------ PANEL-07: cámaras (chip de Casa + panel lateral)
@@ -3024,8 +3352,15 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     centro = `<div class="sobre">${esc(sobre)}</div><div class="titulo casa">${esc(saludo)}</div><div class="sub">${esc(modelo.total ? `${dia} · ${T.luces(luces)}` : dia)}</div>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}${vacio}`;
     const partes = [];
     if (modelo.accesos.length) {
-      const fichas = modelo.accesos.map((d) => fichaDe(d, estados, idioma)).map((f) => htmlFicha(f, opc(f))).join('');
-      partes.push(`<div class="etiqueta der">${esc(T.accesos)}</div><div class="fila accesos der" data-fila="accesos">${fichas}</div>`);
+      // PANEL-21: en el orden que eligió el dueño; con «Ordenar» si puede, y arrastrable si está ordenando.
+      const ordC = vista.ordenando && vista.ordenando.fila === 'casa' ? vista.ordenando : null;
+      const piezasC = ordenarPiezas(
+        modelo.accesos.map((d) => fichaDe(d, estados, idioma)).map((f) => ({ clave: f.entidad, html: htmlFicha(f, opc(f)) })),
+        ordC ? ordC.claves : vista.orden && vista.orden.casa,
+      );
+      const fichas = piezasC.map((x) => (vista.puedeOrdenar ? marcarPieza(x.html, x.clave, !!ordC) : x.html)).join('');
+      const cab = vista.puedeOrdenar ? barraOrden('casa', T.accesos, !!ordC, idioma) : `<div class="etiqueta der">${esc(T.accesos)}</div>`;
+      partes.push(`${cab}<div class="fila accesos der${ordC ? ' ordenando' : ''}" data-fila="accesos">${fichas}</div>`);
     }
     if (partes.length) abajo = `<div class="abajo">${partes.join('')}</div>`;
   } else {
@@ -3057,24 +3392,28 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
       const enL = juntaL && lucesG.includes(d);
       const enP = juntaP && persG.includes(d);
       const enV = juntaV && ventG.includes(d);
+      // PANEL-21: cada pieza con su clave (la entidad, o «grupo-luces» / «grupo-persianas» / «grupo-ventiladores»).
       if (enL && !pusoL) {
-        piezas.push(htmlGrupo('luces', cuartoSel.id, lucesG, estados, idioma, abierto('luces', cuartoSel.id)));
+        piezas.push({ clave: 'grupo-luces', html: htmlGrupo('luces', cuartoSel.id, lucesG, estados, idioma, abierto('luces', cuartoSel.id)) });
         pusoL = true;
       }
       if (enP && !pusoP) {
-        piezas.push(htmlGrupo('persianas', cuartoSel.id, persG, estados, idioma, abierto('persianas', cuartoSel.id)));
+        piezas.push({ clave: 'grupo-persianas', html: htmlGrupo('persianas', cuartoSel.id, persG, estados, idioma, abierto('persianas', cuartoSel.id)) });
         pusoP = true;
       }
       if (enV && !pusoV) {
-        piezas.push(htmlGrupo('ventiladores', cuartoSel.id, ventG, estados, idioma, abierto('ventiladores', cuartoSel.id)));
+        piezas.push({ clave: 'grupo-ventiladores', html: htmlGrupo('ventiladores', cuartoSel.id, ventG, estados, idioma, abierto('ventiladores', cuartoSel.id)) });
         pusoV = true;
       }
       if ((enL || enP || enV) && !favs.has(d.entidad)) return;
-      piezas.push(htmlFicha(fichas[i], { ...opc(fichas[i]), favorito: (enL || enP || enV) && favs.has(d.entidad) }));
+      piezas.push({ clave: d.entidad, html: htmlFicha(fichas[i], { ...opc(fichas[i]), favorito: (enL || enP || enV) && favs.has(d.entidad) }) });
     });
-    const html = piezas.join('');
+    const ordR = vista.ordenando && vista.ordenando.fila === cuartoSel.id ? vista.ordenando : null;
+    const html = ordenarPiezas(piezas, ordR ? ordR.claves : vista.orden && vista.orden[cuartoSel.id])
+      .map((x) => (vista.puedeOrdenar ? marcarPieza(x.html, x.clave, !!ordR) : x.html))
+      .join('');
     const puntos = piezas.length + (pusoL ? 1 : 0) + (pusoP ? 1 : 0) + (pusoV ? 1 : 0) > 6 ? '<div class="puntos der" aria-hidden="true"><span></span><span></span></div>' : '';
-    if (piezas.length) abajo = `<div class="abajo"><div class="fila der" data-fila="${esc(cuartoSel.id)}">${html}</div>${puntos}</div>`;
+    if (piezas.length) abajo = `<div class="abajo">${vista.puedeOrdenar ? barraOrden(cuartoSel.id, ordR ? cuartoSel.nombre : '', !!ordR, idioma) : ''}<div class="fila der${ordR ? ' ordenando' : ''}" data-fila="${esc(cuartoSel.id)}">${html}</div>${puntos}</div>`;
   }
   // PANEL-13: el aviso del límite de Spotify trae un botón para unir a lo que suena.
   const aviso = vista.aviso ? (vista.avisoAccion === 'limite' ? `<div class="aviso con-accion" role="status"><span>${esc(vista.aviso)}</span><button data-unir-sonando="1">${esc(T.unirSonando)}</button><button data-poner-aqui="1">${esc(T.ponerAqui)}</button></div>` : `<div class="aviso" role="status">${esc(vista.aviso)}</div>`) : '';
@@ -3115,12 +3454,14 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     if (d) ventana = htmlVentana(d, estados, idioma, vista, cuarto && cuarto.id !== OTROS ? cuarto.nombre : '');
   }
   if (vista.confirmarTV && musica) ventana += htmlConfirmarTV(vista.confirmarTV, modelo, estados, idioma);
+  // PANEL-19
+  if (vista.grupoModal && musica) ventana += htmlGrupoModal(vista.grupoModal, modelo, estados, idioma);
   // PANEL-14: en Casa, el engrane (o «Bloquear · m:ss») junto a la batería y la hoja de la clave.
   const enCasa = pestana === CASA;
   const bat = htmlBateria(vista.bateria, idioma);
   const filaHora = enCasa && vista.candado ? `<div class="hora-fila">${htmlCandado(vista.candado, idioma)}${bat}</div>` : bat;
   const clave = enCasa && vista.candado && !vista.candado.abierto && vista.clave ? htmlClave(vista.clave, idioma) : '';
-  return `<div class="raiz"${estiloFondo}><div class="velo"></div><div class="sombra"></div><div class="capa"><div class="barra der"><div class="marca">${esc(marca)}</div><nav class="tabs vidrio" aria-label="${esc(T.cuartos)}">${tabs}</nav><div class="hora">${esc(hora)}${filaHora}</div></div>${ahoraSuena}<div class="centro der${enCamaras ? ' cams' : ''}${enMusica ? ' mus' : ''}">${centro}</div>${abajo}</div>${audio}${ventana}${clave}${aviso}</div>`;
+  return `<div class="raiz"${estiloFondo}><div class="velo"></div><div class="sombra"></div><div class="capa"><div class="barra der"><div class="marca">${esc(marca)}</div><nav class="tabs vidrio" aria-label="${esc(T.cuartos)}">${tabs}</nav><div class="hora">${esc(hora)}${filaHora}</div></div>${ahoraSuena}<div class="centro der${enCamaras ? ' cams' : ''}${enMusica ? ' mus' : ''}">${centro}</div>${abajo}</div>${audio}${ventana}${clave}${aviso}${vista.timbre ? htmlTimbre(vista.timbre, estados, idioma, vista) : ''}</div>`;
 }
 
 // PANEL-06b: ¿la cámara grande de esta tarjeta está en pantalla completa? (dentro de la sombra)
@@ -3176,7 +3517,8 @@ function grupoAudio(modelo, id) {
 // ------------------------------------------------------------------ PANEL-13: música (Music Assistant)
 
 const LIMITE_BIB = 24;
-const SECCIONES_BIB = ['playlist', 'album', 'radio', 'favoritos'];
+// PANEL-19: Radio sale; entra Recientes (lista propia del panel).
+const SECCIONES_BIB = ['playlist', 'album', 'recientes', 'favoritos'];
 const COLORES_TAPA = ['#E9C9A3', '#BFD8D2', '#D7C7E6', '#F1D58A', '#C9D7EE', '#E8B9A8'];
 const vivoMus = (e) => !!e && !['unavailable', 'unknown'].includes(e.state);
 const idsDe = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : []);
@@ -3357,6 +3699,55 @@ const ordenSilencioBocina = (entidad, estados) => ({ dominio: 'media_player', se
 // La bocina está en la entrada de la TV (Arc/Beam/Ray).
 const enTV = (e) => e?.attributes?.source === 'TV';
 
+// PANEL-19: «Recientes» = lo que se pone desde el panel (playlists y álbumes), en los datos del usuario de HA.
+const LLAVE_RECIENTES = 'vizions_panel_recientes';
+const MAX_RECIENTES = 24;
+const itemReciente = (x, hora) =>
+  x && typeof x.uri === 'string' && x.uri && TIPOS_DETALLE.includes(x.tipo) && typeof x.nombre === 'string' && x.nombre.trim()
+    ? { uri: x.uri, nombre: x.nombre.trim(), imagen: typeof x.imagen === 'string' ? x.imagen : null, tipo: x.tipo, sub: typeof x.sub === 'string' ? x.sub : '', hora: Number.isFinite(hora) ? hora : 0 }
+    : null;
+// Lo guardado ({ items } o una lista) → lista limpia: sin repetidos (gana el primero), solo playlists/álbumes, máx. 24.
+function recientesValidos(v) {
+  const l = Array.isArray(v?.items) ? v.items : Array.isArray(v) ? v : [];
+  const vistos = new Set();
+  const salida = [];
+  for (const x of l) {
+    const it = itemReciente(x, x?.hora);
+    if (!it || vistos.has(it.uri)) continue;
+    vistos.add(it.uri);
+    salida.push(it);
+    if (salida.length >= MAX_RECIENTES) break;
+  }
+  return salida;
+}
+// Pone `item` arriba (si ya estaba, lo sube); lo que no es playlist/álbum no entra.
+function agregarReciente(lista, item, hora = Date.now()) {
+  const base = recientesValidos(lista);
+  const it = itemReciente(item, hora);
+  return it ? [it, ...base.filter((x) => x.uri !== it.uri)].slice(0, MAX_RECIENTES) : base;
+}
+function filtrarRecientes(lista, busqueda = '') {
+  const q = normal(busqueda);
+  return (Array.isArray(lista) ? lista : []).filter((x) => !q || normal(x.nombre).includes(q) || normal(x.sub).includes(q));
+}
+// PANEL-19: sin nada cargado (ni sonando, ni en pausa, ni título): ▶ no tiene qué poner.
+const colaVacia = (e) => vivoMus(e) && !['playing', 'paused'].includes(e.state) && !(typeof e.attributes?.media_title === 'string' && e.attributes.media_title.trim());
+// PANEL-19: ¿la bocina empezó a sonar algo nuevo desde `antes`?
+function arrancoMusica(antes, ahora) {
+  if (!vivoMus(ahora) || ahora.state !== 'playing') return false;
+  const a = antes?.attributes || {};
+  const b = ahora.attributes || {};
+  return antes?.state !== 'playing' || a.media_content_id !== b.media_content_id || a.media_title !== b.media_title || a.media_position_updated_at !== b.media_position_updated_at;
+}
+const ESPERA_ARRANQUE = 45000;
+// PANEL-19: las bocinas disponibles del grupo (principal primero).
+const bocinasDelGrupo = (grupo, estados) => (grupo ? todasDelGrupo(grupo).filter((x) => vivoMus(estados[x])) : []);
+// PANEL-19: el segundo renglón de la señal («Cuarto + 1 bocina») o null si suena en una sola.
+function lineaGrupoSenal(grupo, musica, estados, idioma = 'es') {
+  const otras = bocinasDelGrupo(grupo, estados).filter((x) => x !== grupo.principal).length;
+  return otras >= 1 ? TXT[idioma].masBocinas(nombreBocinaMus(grupo.principal, musica, estados, idioma), otras) : null;
+}
+
 // PANEL-17: el detalle de una playlist o un álbum. Filas por página, tope de la cola y qué tipos abren detalle.
 const POR_PAGINA_DET = 50;
 const MAX_COLA = 250;
@@ -3443,7 +3834,12 @@ function htmlAhora(modelo, estados, idioma, vista, el) {
   const a = e.attributes || {};
   const texto = el.zonas > 1 ? `${s.texto} · ${T.zonas(el.zonas)}` : s.texto;
   const abierto = !!vista.popMusica;
-  const senal = `<button class="senal vidrio" data-senal="1" aria-expanded="${abierto ? 'true' : 'false'}" aria-label="${esc(`${T.ahoraSuena}: ${texto}`)}"><span class="ecual ${s.tipo}" aria-hidden="true"><i></i><i></i><i></i></span><span class="sn-tx">${esc(texto)}</span></button>`;
+  // PANEL-19: con 2 o más bocinas en el grupo, dos renglones (variante B): lo que suena y «Cuarto + 1 bocina».
+  const linea2 = lineaGrupoSenal(g, modelo.musica, estados, idioma);
+  const abajo = linea2 ? (el.zonas > 1 ? `${linea2} · ${T.zonas(el.zonas)}` : linea2) : '';
+  const senal = linea2
+    ? `<button class="senal vidrio alta" data-senal="1" aria-expanded="${abierto ? 'true' : 'false'}" aria-label="${esc(`${T.ahoraSuena}: ${s.texto} · ${abajo}`)}"><span class="ecual ${s.tipo}" aria-hidden="true"><i></i><i></i><i></i></span><span class="sn-2"><span class="sn-tx">${esc(s.texto)}</span><small class="sn-tx">${esc(abajo)}</small></span></button>`
+    : `<button class="senal vidrio" data-senal="1" aria-expanded="${abierto ? 'true' : 'false'}" aria-label="${esc(`${T.ahoraSuena}: ${texto}`)}"><span class="ecual ${s.tipo}" aria-hidden="true"><i></i><i></i><i></i></span><span class="sn-tx">${esc(texto)}</span></button>`;
   if (!abierto) return `<div class="ahora der">${senal}</div>`;
   const p = esc(g.principal);
   const portada0 = portadaMusica(e);
@@ -3492,16 +3888,19 @@ function htmlMusica(modelo, estados, idioma, vista, ahoraMs) {
   const prog = conMusica ? progresoMusica(e, ahoraMs) : null;
   const barra = prog ? `<div class="mus-prog"><span class="mus-barra"><i style="width:${Math.round((prog.pos / prog.dur) * 1000) / 10}%"></i></span><span class="mus-t"><span>${tiempoMusica(prog.pos)}</span><span>${tiempoMusica(prog.dur)}</span></span></div>` : '';
   const dis = vivo ? '' : ' disabled';
-  const ctl = (accion, icono, etiqueta, on = null) => `<button class="mus-ctl vidrio${on ? ' on' : ''}" data-mus="${accion}" data-principal="${p}" aria-label="${esc(etiqueta)}"${on === null ? '' : ` aria-pressed="${on ? 'true' : 'false'}"`}${dis}>${svg(icono, 22)}</button>`;
+  // PANEL-19: mientras arranca la música de este grupo, «Cargando música…» y los controles bloqueados.
+  const cargandoG = vivo && vista.cargandoMus === g.principal;
+  const disC = vivo && !cargandoG ? '' : ' disabled';
+  const ctl = (accion, icono, etiqueta, on = null) => `<button class="mus-ctl vidrio${on ? ' on' : ''}" data-mus="${accion}" data-principal="${p}" aria-label="${esc(etiqueta)}"${on === null ? '' : ` aria-pressed="${on ? 'true' : 'false'}"`}${disC}>${svg(icono, 22)}</button>`;
   const rep = a.repeat === 'all' || a.repeat === 'one';
   // PANEL-17: con la bocina en la TV no van los controles de música.
   const tvG = vivo && enTV(e);
-  const controles = tvG ? '' : `<div class="mus-ctls">${ctl('aleatorio', ICONOS.aleatorio, T.aleatorio, a.shuffle === true)}${ctl('anterior', ICONOS.anterior, T.anterior)}<button class="mus-play" data-mus="play" data-principal="${p}" aria-label="${esc(T.reproducirPausar)}"${dis}>${svg(st === 'playing' ? ICONOS.pausa : ICONOS.play, 26)}</button>${ctl('siguiente', ICONOS.siguiente, T.siguiente)}${ctl('repetir', a.repeat === 'one' ? ICONOS.repetirUno : ICONOS.repetir, T.repetir, rep)}</div>`;
+  const controles = tvG ? '' : `<div class="mus-ctls">${ctl('aleatorio', ICONOS.aleatorio, T.aleatorio, a.shuffle === true)}${ctl('anterior', ICONOS.anterior, T.anterior)}<button class="mus-play" data-mus="play" data-principal="${p}" aria-label="${esc(T.reproducirPausar)}"${disC}>${svg(st === 'playing' ? ICONOS.pausa : ICONOS.play, 26)}</button>${ctl('siguiente', ICONOS.siguiente, T.siguiente)}${ctl('repetir', a.repeat === 'one' ? ICONOS.repetirUno : ICONOS.repetir, T.repetir, rep)}</div>`;
   const zonas =
     grupos.length > 1
       ? `<div class="mus-zonas" role="group" aria-label="${esc(T.zonasT)}">${grupos.map((x) => `<button class="mus-zona${x.principal === g.principal ? ' sel' : ''}" data-zona="${esc(x.principal)}" aria-pressed="${x.principal === g.principal ? 'true' : 'false'}">${esc(etiquetaGrupo(x, m, estados, idioma))}</button>`).join('')}</div>`
       : '';
-  const ahora = `<div class="mus-card vidrio mus-ahora"><div class="mus-tapa" aria-hidden="true">${portada ? `<img src="${esc(portada)}" alt="" data-tapa="${esc(portada)}">` : svg(tvG ? ICONOS.tv : ICONOS.musica, 44)}</div><div class="mus-info"><div><span class="etiqueta">${esc(cab)}</span><div class="mus-tit">${esc(conMusica ? textoCorto(a.media_title, 60) : T.eligeMusica)}</div>${subt ? `<div class="mus-sub">${esc(subt)}</div>` : ''}</div>${barra}</div>${controles}</div>`;
+  const ahora = `<div class="mus-card vidrio mus-ahora${cargandoG ? ' cargando' : ''}"><div class="mus-tapa" aria-hidden="true">${portada ? `<img src="${esc(portada)}" alt="" data-tapa="${esc(portada)}">` : svg(tvG ? ICONOS.tv : ICONOS.musica, 44)}</div><div class="mus-info"><div><span class="etiqueta">${esc(cab)}</span><div class="mus-tit">${esc(cargandoG ? T.cargandoMusica : conMusica ? textoCorto(a.media_title, 60) : T.eligeMusica)}</div>${subt && !cargandoG ? `<div class="mus-sub">${esc(subt)}</div>` : ''}</div>${cargandoG ? '' : barra}</div>${controles}</div>`;
   // «Tu música»
   const b = vista.bib || {};
   const seccion = SECCIONES_BIB.includes(b.seccion) ? b.seccion : 'playlist';
@@ -3520,7 +3919,7 @@ function htmlMusica(modelo, estados, idioma, vista, ahoraMs) {
   let estado = '';
   if (b.error) estado = `<button class="mus-vacio" data-bib-reintentar="1">${esc(T.errorBib)}</button>`;
   else if (!items.length && b.cargando) estado = `<div class="mus-vacio">${esc(T.cargando)}</div>`;
-  else if (!items.length && b.cargada) estado = `<div class="mus-vacio">${esc(T.sinItems)}</div>`;
+  else if (!items.length && b.cargada) estado = `<div class="mus-vacio">${esc(seccion === 'recientes' && !b.busqueda ? T.sinRecientes : T.sinItems)}</div>`;
   const mas = items.length && !b.fin && !b.error ? `<button class="mus-mas" data-bib-mas="1"${b.cargando ? ' disabled' : ''}>${esc(b.cargando ? T.cargando : T.verMas)}</button>` : '';
   // PANEL-17: con una playlist o un álbum abierto, su detalle va en el lugar de la cuadrícula.
   const bib = vista.detalle && vista.detalle.item ? htmlDetalle(vista.detalle, seccion, g, estados, idioma, vista, vivo) : `<div class="mus-card vidrio mus-bib"><div class="mus-cab"><span class="etiqueta">${esc(T.tuMusica)}</span><div class="mus-pills" role="group" aria-label="${esc(T.tuMusica)}">${pills}</div></div>${buscar}${tarjetas ? `<div class="mus-rejilla">${tarjetas}</div>` : ''}${estado}${mas}</div>`;
@@ -3529,8 +3928,11 @@ function htmlMusica(modelo, estados, idioma, vista, ahoraMs) {
   const arr = vista.arrMus || null;
   const maestro = maestroVolumen(volumenesDe(todos, estados));
   const vM = arr && arr.clave === `grupo:${g.principal}` ? arr.valor : maestro;
+  // PANEL-19: el chip «N bocinas» (2 o más disponibles en el grupo) abre «Sonando en el grupo».
+  const nG = vivo ? bocinasDelGrupo(g, estados).length : 0;
+  const chipG = nG >= 2 ? `<button class="mus-chipg" data-gm-abrir="${p}" aria-haspopup="dialog" aria-label="${esc(T.bocinasDelGrupoA(nG))}"><span class="ecual ${st === 'playing' ? 'sonando' : 'pausa'}" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(T.nBocinasG(nG))}</span>${svg(ICONOS.derecha, 14)}</button>` : '';
   const mudoBtn = `<button class="mus-mute${mudoG ? ' on' : ''}" data-mus="silencio" data-principal="${p}" aria-pressed="${mudoG ? 'true' : 'false'}" aria-label="${esc(mudoG ? T.quitarSilencioGrupo : T.silenciarGrupo)}"${dis}>${svg(mudoG ? ICONOS.silencio : ICONOS.sonido, 18)}</button>`;
-  const master = `<div class="mus-vol"><div class="fila-et"><span class="mus-vt">${esc(T.volGrupo)}</span><span class="mus-vd"><span class="mus-vn">${esc(vivo ? (mudoG ? T.silenciado : `${vM} %`) : '–')}</span>${mudoBtn}</span></div><div class="desl mus-desl"><i style="width:${vivo ? vM : 0}%"></i><input type="range" min="0" max="100" step="1" value="${vM}" data-mus-vol="grupo" data-principal="${p}" aria-label="${esc(T.volGrupo)}"${dis}></div><div class="mus-ayuda">${esc(T.volGrupoAyuda)}</div></div>`;
+  const master = `<div class="mus-vol"><div class="fila-et"><span class="mus-vt">${esc(T.volGrupo)}</span><span class="mus-vd">${chipG}<span class="mus-vn">${esc(vivo ? (mudoG ? T.silenciado : `${vM} %`) : '–')}</span>${mudoBtn}</span></div><div class="desl mus-desl"><i style="width:${vivo ? vM : 0}%"></i><input type="range" min="0" max="100" step="1" value="${vM}" data-mus-vol="grupo" data-principal="${p}" aria-label="${esc(T.volGrupo)}"${dis}></div><div class="mus-ayuda">${esc(T.volGrupoAyuda)}</div></div>`;
   const filas = m.bocinas
     .map((d) => {
       const ent = d.entidad;
@@ -3597,6 +3999,52 @@ function htmlDetalle(det, seccion, g, estados, idioma, vista, vivo) {
   else if (!n) estado = `<div class="mus-vacio">${esc(T.sinCanciones)}</div>`;
   const mas = lista && n > mostrar ? `<button class="mus-mas" data-det-mas="1">${esc(T.verMas)}</button>` : '';
   return `<div class="mus-card vidrio mus-bib mus-det">${volver}${cab}${bts}${filas ? `<div class="mus-lista">${filas}</div>` : ''}${estado}${mas}</div>`;
+}
+
+// PANEL-20: «Tocan a la puerta» (encima de todo). t = { camara, nombre, hora }.
+function htmlTimbre(t, estados, idioma, vista = {}) {
+  const T = TXT[idioma];
+  const e = t.camara ? estados[t.camara] : null;
+  const nada = (texto) => `<span class="nada">${svg(ICONOS.camara, 40)}<span>${esc(texto)}</span></span>`;
+  let medio;
+  let vivo = false;
+  if (!t.camara) medio = nada(T.sinCamaraTimbre);
+  else if (!camaraEnLinea(e)) medio = nada(T.sinConexion);
+  else if (camaraConVideo(e) && !vista.sinReproductor) {
+    medio = `<div class="vivo" data-vivo="${esc(t.camara)}" data-ajuste="cover"></div>`;
+    vivo = true;
+  } else {
+    medio = `<img src="${esc(urlCamara(e, true))}" alt="">`;
+    vivo = true;
+  }
+  const chip = vivo ? `<span class="timbre-vivo"><i></i>${esc(T.enVivo)}</span>` : '';
+  const sub = [t.nombre || T.timbreT, t.hora].filter(Boolean).join(' · ');
+  return `<div class="fondo-hoja timbre-f" data-timbre-cerrar="1"></div><div class="hoja timbre-h" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(T.tocanPuerta)}"><div class="cab-hoja"><div class="timbre-cab"><span class="timbre-ic">${svg(ICONOS.timbre, 26)}</span><div><div class="tit-hoja">${esc(T.tocanPuerta)}</div><div class="sub-hoja">${esc(sub)}</div></div></div><button class="cerrar vidrio" data-timbre-cerrar="1" aria-label="${esc(T.cerrar)}">${svg(ICONOS.cerrar, 20)}</button></div><div class="timbre-vid">${chip}${medio}</div><div class="pie-hoja"><span class="sub-hoja timbre-pie">${esc(T.cierraSola)}</span><button class="listo" data-timbre-cerrar="1">${esc(T.cerrar)}</button></div></div>`;
+}
+
+// PANEL-19: «Sonando en el grupo»: por bocina, Silenciar y Desagrupar. '' si el grupo ya tiene menos de 2.
+function htmlGrupoModal(principal, modelo, estados, idioma) {
+  const T = TXT[idioma];
+  const m = modelo.musica;
+  if (!m) return '';
+  const g = gruposMusica(m.bocinas, estados).find((x) => x.principal === principal);
+  const ids = bocinasDelGrupo(g, estados);
+  if (!g || !g.disponible || ids.length < 2) return '';
+  const a = estados[g.principal]?.attributes || {};
+  const sub = [textoCorto(a.media_title, 48), textoCorto(a.media_artist, 40)].filter(Boolean).join(' · ') || etiquetaGrupo(g, m, estados, idioma);
+  const filas = ids
+    .map((x) => {
+      const eb = estados[x];
+      const nombre = nombreBocinaMus(x, m, estados, idioma);
+      const mudo = eb.attributes?.is_volume_muted === true;
+      const v = volPct(eb);
+      const est = `${x === g.principal ? T.principalC : T.enGrupo} · ${mudo ? T.silenciada : v === null ? '–' : `${v} %`}`;
+      const sil = `<button class="gm-btn${mudo ? ' on' : ''}" data-gm-mute="${esc(x)}" aria-pressed="${mudo ? 'true' : 'false'}" aria-label="${esc(mudo ? T.quitarSilencioB(nombre) : T.silenciarB(nombre))}">${svg(mudo ? ICONOS.silencio : ICONOS.sonido, 18)}<span>${esc(mudo ? T.quitarSilencio : T.silenciar)}</span></button>`;
+      const sacar = `<button class="gm-btn" data-gm-sacar="${esc(x)}" aria-label="${esc(T.sacarDe(nombre))}">${svg(ICONOS.desagrupar, 18)}<span>${esc(T.desagrupar)}</span></button>`;
+      return `<div class="gm-fila"><div class="gm-tx"><div class="gm-nom">${esc(nombre)}</div><div class="gm-est">${esc(est)}</div></div>${sil}${sacar}</div>`;
+    })
+    .join('');
+  return `<div class="fondo-hoja" data-gm-cerrar="1"></div><div class="hoja confirmar gm" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(T.sonandoGrupo)}"><div class="cab-hoja"><div><div class="tit-hoja">${esc(T.sonandoGrupo)}</div><div class="sub-hoja">${esc(sub)}</div></div><button class="cerrar vidrio" data-gm-cerrar="1" aria-label="${esc(T.cerrar)}">${svg(ICONOS.cerrar, 20)}</button></div><div class="gm-lista">${filas}</div><div class="sub-hoja">${esc(T.notaDesagrupar)}</div><div class="pie-hoja"><button class="listo" data-gm-cerrar="1">${esc(T.listo)}</button></div></div>`;
 }
 
 // La pregunta antes de unir una bocina que está en la TV.
@@ -3712,6 +4160,24 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       this._pendiente = null;
       this._poniendo = false;
       this._esperaSpotify = ESPERA_SPOTIFY;
+      // PANEL-19: a qué grupo se está poniendo música, cuánto se espera a que suene, la hoja «Sonando en el
+      // grupo» (principal) y «Recientes» (null = aún no se lee de Home Assistant).
+      this._poniendoEn = null;
+      this._esperaArranque = ESPERA_ARRANQUE;
+      // PANEL-20: la ventana del timbre abierta ({ camara, nombre, hora }), lo último que se vio del sensor
+      // (undefined = aún nada: al cargar no suena), cuánto dura abierta y el sonido.
+      // PANEL-21: el orden guardado (null = aún no se lee o no se pudo) y la fila que se está ordenando
+      // ({ fila, claves }) con el arrastre del dedo.
+      this._orden = null;
+      this._ordenando = null;
+      this._ordArr = null;
+      this._timbre = null;
+      this._timbreAntes = undefined;
+      this._timbreDe = '';
+      this._timbreMs = TIMBRE_ABIERTO_MS;
+      this._sonar = () => sonarTimbre();
+      this._grupoModal = null;
+      this._recientes = null;
       // PANEL-14: la hoja de la clave abierta ({ pin, mal }) o null. La clave escrita solo vive aquí.
       this._clave = null;
       this._pestana = null;
@@ -3744,6 +4210,11 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       r.addEventListener('touchend', () => this._deslizarFin());
       r.addEventListener('touchcancel', () => this._deslizarFin(true));
       // Mantener presionada una ficha abre su ventana (también clic derecho en una compu).
+      // PANEL-21: arrastrar fichas al ordenar.
+      r.addEventListener('pointerdown', (ev) => this._ordInicio(ev));
+      r.addEventListener('pointermove', (ev) => this._ordMover(ev));
+      r.addEventListener('pointerup', (ev) => this._ordFin(ev, true));
+      r.addEventListener('pointercancel', (ev) => this._ordFin(ev, false));
       r.addEventListener('pointerdown', (ev) => this._presionar(ev));
       r.addEventListener('pointermove', (ev) => this._mover(ev));
       r.addEventListener('pointerup', () => this._soltar());
@@ -3822,8 +4293,16 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
           return;
         }
         if (ev.key !== 'Escape') return;
-        if (this._confirmarTV) {
+        if (this._timbre) this._cerrarTimbre();
+        else if (this._ordenando) {
+          this._ordenando = null;
+          this._ordArr = null;
+          this._render();
+        } else if (this._confirmarTV) {
           this._confirmarTV = null;
+          this._render();
+        } else if (this._grupoModal) {
+          this._grupoModal = null;
           this._render();
         } else if (this._popMusica) {
           this._popMusica = false;
@@ -3854,7 +4333,15 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         kiosko: cfg.kiosko === false ? false : true,
         cuarto: typeof cfg.cuarto === 'string' && cfg.cuarto.trim() ? cfg.cuarto.trim() : '',
         clave: claveAdminValida(cfg.clave_admin),
+        // PANEL-20: solo la tablet designada lleva el timbre.
+        timbre: typeof cfg.timbre === 'string' && ID_TIMBRE.test(cfg.timbre.trim()) ? cfg.timbre.trim() : '',
+        timbreCamara: typeof cfg.timbre_camara === 'string' ? cfg.timbre_camara.trim() : '',
       };
+      if (cfg.timbre != null && cfg.timbre !== '' && !this._cfg.timbre) console.warn('[vizions-panel] timbre no es un binary_sensor: no se vigila');
+      if (this._timbreDe !== this._cfg.timbre) {
+        this._timbreDe = this._cfg.timbre;
+        this._timbreAntes = undefined;
+      }
       if (cfg.clave_admin != null && cfg.clave_admin !== '' && !this._cfg.clave) console.warn('[vizions-panel] clave_admin no es válida (deben ser 64 caracteres hex): no hay acceso de administración');
       this._kiosko();
       this._render();
@@ -3881,6 +4368,41 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         const s = h.states[ent];
         if (!s || s.last_updated !== d.desde || Date.now() > d.hasta) this._espera.delete(ent);
       }
+      this._vigilarTimbre(h);
+      this._render();
+    }
+
+    // PANEL-20
+    _vigilarTimbre(h) {
+      const id = this._cfg && this._cfg.timbre;
+      if (!id || !h) return;
+      const ahora = h.states[id];
+      const antes = this._timbreAntes;
+      this._timbreAntes = ahora ? { state: ahora.state } : null;
+      if (antes !== undefined && timbreToco(antes, ahora, Date.now())) this._abrirTimbre(ahora);
+    }
+
+    _abrirTimbre(sensor) {
+      const h = this._hass;
+      const camara = camaraDelTimbre(this._reg ? this._reg.entidades : [], this._cfg.timbre, h.states, this._cfg.timbreCamara);
+      const nombre = typeof sensor?.attributes?.friendly_name === 'string' ? sensor.attributes.friendly_name : '';
+      this._timbre = { camara, nombre, hora: horaTimbre(Date.now(), h.config?.time_zone || '', idiomaDe(h)) };
+      clearTimeout(this._tTimbre);
+      this._tTimbre = setTimeout(() => this._cerrarTimbre(), this._timbreMs);
+      try {
+        this._sonar();
+      } catch (e) {
+        console.warn('[vizions-panel] timbre', e);
+      }
+      this._render();
+      const hoja = this.shadowRoot && this.shadowRoot.querySelector('.hoja.timbre-h');
+      if (hoja) hoja.focus({ preventScroll: true });
+    }
+
+    _cerrarTimbre() {
+      clearTimeout(this._tTimbre);
+      if (!this._timbre) return;
+      this._timbre = null;
       this._render();
     }
 
@@ -3918,6 +4440,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       clearTimeout(this._tKiosko);
       clearTimeout(this._tBuscar);
       clearTimeout(this._tFoto);
+      clearTimeout(this._tTimbre);
+      this._timbre = null;
       this._vigilada = null;
       this._quitarKiosko();
       if (this._medida) this._medida.disconnect();
@@ -4037,6 +4561,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         ]);
         this._reg = { etiquetas, dispositivos, entidades, areas };
         this._errorReg = false;
+        if (this._orden === null) this._leerOrden();
       } catch (e) {
         console.warn('[vizions-panel] registros', e);
         this._errorReg = true;
@@ -4044,6 +4569,123 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         this._tRecarga = setTimeout(() => this._recargar(), 10000);
       }
       this._render();
+    }
+
+    // PANEL-21
+    async _leerOrden() {
+      try {
+        const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: LLAVE_ORDEN });
+        this._orden = ordenValido(r && r.value);
+      } catch (e) {
+        console.warn('[vizions-panel] orden', e);
+        this._orden = null;
+      }
+      this._render();
+    }
+
+    _puedeOrdenar() {
+      if (!this._hass || this._orden === null) return false;
+      const c = this._vistaCandado();
+      return this._hass.user?.is_admin === true || !!(c && c.abierto);
+    }
+
+    _filaActual() {
+      return esCasa(this._modeloActual, this._pestana) ? 'casa' : this._pestana;
+    }
+
+    _empezarOrden(fila) {
+      const el = this.shadowRoot && [...this.shadowRoot.querySelectorAll('[data-fila]')].find((x) => x.dataset.fila === (fila === 'casa' ? 'accesos' : fila));
+      if (!el) return;
+      const claves = [...el.querySelectorAll(':scope > [data-ord]')].map((x) => x.dataset.ord);
+      if (!claves.length) return;
+      this._lateral = null;
+      this._ventana = null;
+      this._ordenando = { fila, claves };
+      this._render();
+    }
+
+    async _guardarOrden(nuevo) {
+      const antes = this._orden || {};
+      this._orden = nuevo;
+      this._ordenando = null;
+      this._ordArr = null;
+      this._render();
+      try {
+        await this._hass.callWS({ type: 'frontend/set_user_data', key: LLAVE_ORDEN, value: nuevo });
+      } catch (e) {
+        console.warn('[vizions-panel] orden', e);
+        this._orden = antes;
+        this._avisar(TXT[idiomaDe(this._hass)].errorGuardarOrden);
+      }
+    }
+
+    _clicOrden(ev) {
+      const b = ev.target.closest('[data-ordenar], [data-orden]');
+      if (b) {
+        const o = b.dataset.orden;
+        if (b.dataset.ordenar) this._empezarOrden(b.dataset.ordenar);
+        else if (o === 'cancelar') {
+          this._ordenando = null;
+          this._ordArr = null;
+          this._render();
+        } else if (o === 'listo' && this._ordenando) this._guardarOrden({ ...(this._orden || {}), [this._ordenando.fila]: this._ordenando.claves });
+        else if (o === 'restablecer' && this._ordenando) {
+          const { [this._ordenando.fila]: _fuera, ...resto } = this._orden || {};
+          this._guardarOrden(resto);
+        }
+        return true;
+      }
+      // Ordenando, tocar una ficha no la prende ni abre nada.
+      return !!(this._ordenando && ev.target.closest('.fila.ordenando'));
+    }
+
+    _ordInicio(ev) {
+      if (!this._ordenando || ev.button > 0) return;
+      const el = ev.target.closest('.fila.ordenando > [data-ord]');
+      if (!el) return;
+      ev.preventDefault();
+      try {
+        el.setPointerCapture(ev.pointerId);
+      } catch {
+        /* sin captura */
+      }
+      el.classList.add('levantada');
+      this._ordArr = { clave: el.dataset.ord, el, x0: ev.clientX, y0: ev.clientY, id: ev.pointerId };
+    }
+
+    _ordMover(ev) {
+      const a = this._ordArr;
+      if (!a || ev.pointerId !== a.id) return;
+      a.el.style.transform = `translate(${ev.clientX - a.x0}px, ${ev.clientY - a.y0}px)`;
+      const fila = a.el.parentElement;
+      if (fila && typeof fila.getBoundingClientRect === 'function') {
+        const r = fila.getBoundingClientRect();
+        if (ev.clientX > r.right - 40) fila.scrollLeft += 16;
+        else if (ev.clientX < r.left + 40) fila.scrollLeft -= 16;
+      }
+    }
+
+    _ordFin(ev, soltar) {
+      const a = this._ordArr;
+      if (!a || ev.pointerId !== a.id) return;
+      this._ordArr = null;
+      a.el.classList.remove('levantada');
+      a.el.style.transform = '';
+      if (!soltar || !this._ordenando) return;
+      // El lugar: cuántas piezas quedan antes del dedo (misma línea a la izquierda, o líneas de arriba).
+      const otras = [...a.el.parentElement.querySelectorAll(':scope > [data-ord]')].filter((x) => x !== a.el);
+      let i = 0;
+      for (const x of otras) {
+        const r = x.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        if (cy + r.height / 2 < ev.clientY || (Math.abs(cy - ev.clientY) <= r.height / 2 && cx < ev.clientX)) i += 1;
+      }
+      const claves = moverA(this._ordenando.claves, a.clave, i);
+      if (claves.join('\n') !== this._ordenando.claves.join('\n')) {
+        this._ordenando = { ...this._ordenando, claves };
+        this._render();
+      }
     }
 
     _modelo(idioma) {
@@ -4075,6 +4717,13 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const mus = this._musicaActual();
       if (!mus) this._confirmarTV = null;
       if (!mus) this._detalle = null;
+      // PANEL-21: ordenar se deja si ya no se puede (candado cerrado) o si se cambió de pestaña.
+      if (this._ordenando && (!this._puedeOrdenar() || this._ordenando.fila !== this._filaActual())) {
+        this._ordenando = null;
+        this._ordArr = null;
+      }
+      // PANEL-19: la hoja del grupo se cierra sola si ya no hay música o el grupo quedó con menos de 2.
+      if (this._grupoModal && (!mus || !htmlGrupoModal(this._grupoModal, this._modeloActual, this._hass.states, idioma))) this._grupoModal = null;
       if (this._popMusica && (!mus || !mus.sonando || !senalMusica(mus.sonando.grupo, this._hass.states, idioma))) this._popMusica = false;
       if (mus && this._pestana === MUSICA && !this._bib.cargada) Promise.resolve().then(() => this._cargarBib(true));
       if (this._camara && !(this._modeloActual.camaras || []).some((c) => c.entidad === this._camara)) this._camara = null;
@@ -4117,6 +4766,12 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
               volPorBocina: this._volPorBocina,
               tapasMalas: this._tapasMalas,
               poniendo: this._poniendo,
+              cargandoMus: this._poniendo ? this._poniendoEn : null,
+              grupoModal: this._grupoModal,
+              timbre: this._timbre,
+              orden: this._orden || {},
+              ordenando: this._ordenando ? { fila: this._ordenando.fila, claves: this._ordenando.claves } : null,
+              puedeOrdenar: this._puedeOrdenar(),
               cuartoTablet: mus ? mus.cuarto : null,
               https: typeof location !== 'undefined' && location.protocol === 'https:',
               candado: this._vistaCandado(),
@@ -4369,7 +5024,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
     _dispositivo(entidad) {
       const m = this._modeloActual;
       if (!m) return null;
-      return [...m.escenas, ...m.accesos, ...(m.bocinas || []), ...(m.aires || []), ...m.cuartos.flatMap((c) => [...c.dispositivos, ...(c.bocinas || [])])].find((x) => x.entidad === entidad) || null;
+      // PANEL-18: y los ventiladores de Casa (uno con solo la etiqueta de inicio no está en ningún cuarto).
+      return [...m.escenas, ...m.accesos, ...(m.bocinas || []), ...(m.aires || []), ...m.cuartos.flatMap((c) => [...c.dispositivos, ...(c.bocinas || [])]), ...(m.ventiladores || [])].find((x) => x.entidad === entidad) || null;
     }
 
     _abrirVentana(entidad) {
@@ -4487,7 +5143,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
     }
 
     _presionar(ev) {
-      if (ev.button > 0) return;
+      if (ev.button > 0 || this._ordenando) return;
       const b = ev.target.closest('[data-ficha], [data-bocina], [data-clima], [data-tarjeta]');
       clearTimeout(this._lp);
       this._lp = null;
@@ -4514,6 +5170,11 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
     }
 
     _clic(ev) {
+      // PANEL-20: cerrar el timbre (va antes de todo: está encima de todo).
+      if (ev.target.closest('[data-timbre-cerrar]')) {
+        this._cerrarTimbre();
+        return;
+      }
       // El clic que sigue a mantener presionado no prende ni apaga.
       if (this._suprimirClic && Date.now() - this._suprimirClic < 1500) {
         this._suprimirClic = 0;
@@ -4521,6 +5182,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       }
       // PANEL-14: engrane, «Bloquear» y la hoja de la clave.
       if (this._clicCandado(ev)) return;
+      // PANEL-21: «Ordenar», sus botones y los toques mientras se ordena.
+      if (this._clicOrden(ev)) return;
       if (ev.target.closest('[data-cerrar]')) {
         this._cerrarVentana();
         return;
@@ -4566,6 +5229,13 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       if (irCam) {
         if (irCam.disabled) return;
         this._irACamaras(irCam.dataset.camara || null);
+        return;
+      }
+      // PANEL-18: «Más» de un ventilador en el panel lateral.
+      const vMas = ev.target.closest('[data-vent-mas]');
+      if (vMas) {
+        this._lateral = null;
+        this._abrirVentana(vMas.dataset.ventMas);
         return;
       }
       const ctl = ev.target.closest('button[data-control]');
@@ -4672,6 +5342,17 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         this._render();
         return true;
       }
+      // PANEL-19: «Sonando en el grupo».
+      const gm = t.closest('[data-gm-abrir], [data-gm-cerrar], [data-gm-mute], [data-gm-sacar]');
+      if (gm) {
+        const d = gm.dataset;
+        if (d.gmAbrir) this._grupoModal = d.gmAbrir;
+        else if (d.gmCerrar) this._grupoModal = null;
+        else if (d.gmMute && this._hass) this._servicio(ordenSilencioBocina(d.gmMute, this._hass.states));
+        else if (d.gmSacar) this._servicio(ordenSeparar(d.gmSacar));
+        this._render();
+        return true;
+      }
       if (t.closest('[data-senal]')) {
         this._popMusica = !this._popMusica;
         this._lateral = null;
@@ -4729,6 +5410,11 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
     _mus(accion, principal) {
       const g = this._grupoPorPrincipal(principal);
       if (!g || !this._hass) return;
+      // PANEL-19: ▶ sin nada cargado: Music Assistant contestaría «The queue is empty».
+      if (accion === 'play' && colaVacia(this._hass.states[g.principal])) {
+        this._avisar(TXT[idiomaDe(this._hass)].eligePrimero);
+        return;
+      }
       const o = ordenMusica(accion, g, this._hass.states);
       if (o) this._servicio(o);
     }
@@ -4866,11 +5552,13 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const h = this._hass;
       if (!det || !h || !mus || !mus.sel || !mus.sel.disponible || this._poniendo || det.cargando) return;
       const p = mus.sel.principal;
-      const orden = ordenDesde(p, alea ? barajar(det.canciones) : det.canciones, alea ? 0 : i);
+      // PANEL-19: desde la primera canción y en orden, la playlist o el álbum va como un solo uri.
+      const entera = !alea && i === 0 && det.canciones.length > 0 && TIPOS_DETALLE.includes(det.item?.tipo);
+      const orden = entera ? ordenReproducir(p, det.item) : ordenDesde(p, alea ? barajar(det.canciones) : det.canciones, alea ? 0 : i);
       if (!orden) return;
       const antes = alea ? [ordenAleatorio(p, true)] : h.states[p]?.attributes?.shuffle === true ? [ordenAleatorio(p, false)] : [];
       this._grupoMusica = p;
-      this._ponerMusica(p, { orden, antes }, false);
+      this._ponerMusica(p, { orden, antes, reciente: det.item }, false);
     }
 
     // PANEL-13c: una orden de música sin el aviso de Home Assistant → 'ok', 'limite' o el error.
@@ -4897,7 +5585,11 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const T = TXT[idiomaDe(h)];
       // PANEL-17: el detalle manda su orden ya armada (la lista desde una canción) y lo que va antes (aleatorio).
       const o = item && item.orden ? item.orden : ordenReproducir(principal, item);
+      // PANEL-19: lo que va a «Recientes» (la playlist o el álbum) y cómo estaba la bocina antes.
+      const reciente = item && item.orden ? item.reciente : item;
+      const antes0 = h.states[principal];
       this._poniendo = true;
+      this._poniendoEn = principal;
       this._render();
       try {
         if (aqui) {
@@ -4910,7 +5602,15 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         }
         for (const x of (item && item.antes) || []) await this._intentar(x);
         let r = await this._intentar(o);
-        if (r === 'ok') return;
+        // PANEL-19: con «ok» se sigue en «Cargando música…» hasta que suene (máx. _esperaArranque); con error, si
+        // la bocina empieza a sonar en ese tiempo (Music Assistant tardó más que Home Assistant), no se avisa.
+        if (r === 'ok' || r === 'error') {
+          const sono = await this._esperarArranque(principal, antes0);
+          if (r === 'ok' || sono) {
+            this._anotarReciente(reciente);
+            return;
+          }
+        }
         if (r === 'limite' && !aqui) {
           const mus = this._musicaActual();
           const otros = mus ? gruposOtrosSonando(mus.grupos, h.states, principal) : [];
@@ -4933,12 +5633,14 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
           }
           if (r === 'ok') {
             this._quitarAviso();
+            this._anotarReciente(reciente);
             return;
           }
         }
         this._avisar(r === 'limite' ? T.spotifyAtorado : T.errorOrden, null, r === 'limite' ? 10000 : 4000);
       } finally {
         this._poniendo = false;
+        this._poniendoEn = null;
         this._render();
       }
     }
@@ -4963,6 +5665,20 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const offset = reiniciar ? 0 : b.items.length;
       this._bib = { ...b, pedido, cargando: true, error: false, cargada: true, ...(reiniciar ? { items: [], fin: false } : {}) };
       this._render();
+      // PANEL-19: Recientes sale de los datos del usuario (se lee una vez), no de Music Assistant.
+      if (this._bib.seccion === 'recientes') {
+        try {
+          if (this._recientes === null) await this._leerRecientes();
+          if (this._bib.pedido !== pedido) return;
+          this._bib = { ...this._bib, cargando: false, items: filtrarRecientes(this._recientes, this._bib.busqueda), fin: true };
+        } catch (e) {
+          if (this._bib.pedido !== pedido) return;
+          console.warn('[vizions-panel] recientes', e);
+          this._bib = { ...this._bib, cargando: false, error: true };
+        }
+        this._render();
+        return;
+      }
       try {
         if (!m.entrada) throw new Error('Music Assistant sin config_entry_id');
         const r = await h.callWS({ type: 'call_service', domain: 'music_assistant', service: 'get_library', service_data: pedidoBiblioteca(m.entrada, this._bib.seccion, offset, this._bib.busqueda), return_response: true });
@@ -4975,6 +5691,37 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         this._bib = { ...this._bib, cargando: false, error: true };
       }
       this._render();
+    }
+
+    // PANEL-19: «Recientes» guardada en Home Assistant (por usuario).
+    async _leerRecientes() {
+      const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: LLAVE_RECIENTES });
+      this._recientes = recientesValidos(r && r.value);
+    }
+
+    // PANEL-19: lo que se acaba de poner sube a «Recientes». Si la lista guardada no se pudo leer, no se escribe
+    // (se borraría). Un error al guardar no estorba a la música.
+    async _anotarReciente(item) {
+      if (!item || !TIPOS_DETALLE.includes(item.tipo) || !this._hass) return;
+      try {
+        if (this._recientes === null) await this._leerRecientes();
+        this._recientes = agregarReciente(this._recientes, item, Date.now());
+        if (this._bib.seccion === 'recientes') this._bib = { ...this._bib, items: filtrarRecientes(this._recientes, this._bib.busqueda), fin: true };
+        this._render();
+        await this._hass.callWS({ type: 'frontend/set_user_data', key: LLAVE_RECIENTES, value: { items: this._recientes } });
+      } catch (e) {
+        console.warn('[vizions-panel] recientes', e);
+      }
+    }
+
+    // PANEL-19: espera (hasta _esperaArranque) a que la bocina empiece a sonar algo nuevo. true si sonó.
+    async _esperarArranque(principal, antes) {
+      const hasta = Date.now() + this._esperaArranque;
+      while (Date.now() < hasta) {
+        if (this._hass && arrancoMusica(antes, this._hass.states[principal])) return true;
+        await new Promise((r) => setTimeout(r, Math.min(500, Math.max(10, this._esperaArranque / 20))));
+      }
+      return !!this._hass && arrancoMusica(antes, this._hass.states[principal]);
     }
 
     // Manda una orden de música; si falla, avisa.
@@ -4997,7 +5744,9 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const d = entidad ? this._dispositivo(entidad) : null;
       if (!h || !d) return;
       const orden = ordenControl(d, h.states, control, valor);
-      if (orden) this._enviar(d, orden);
+      // PANEL-18: una orden a la luz o al whoosh de un ventilador espera el cambio de esa entidad, no la del ventilador.
+      const destino = typeof orden?.datos?.entity_id === 'string' && orden.datos.entity_id !== d.entidad ? { ...d, entidad: orden.datos.entity_id } : d;
+      if (orden) this._enviar(destino, orden);
     }
 
     // PANEL-06/07: abre un panel lateral { tipo, grupo } y le pasa el foco.
@@ -5225,6 +5974,6 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
   console.info(`%c VIZIONS PANEL %c ${VERSION_PANEL} `, 'background:#111;color:#FFE2B0', 'background:#FFE2B0;color:#111');
 }
 
-return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenVolumen, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, morph };
+return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenVolumen, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
 })();
 export const VIZIONS_PANEL = __vp_tarjeta;

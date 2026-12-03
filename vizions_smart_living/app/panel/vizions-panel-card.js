@@ -1,6 +1,6 @@
-// Vizions Panel 0.17.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.18.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 36dc8cc6a54b9add2f857de6fdf7612b
+// Huella del contenido: cda436cc7581b624aa73791ecdb2d51b
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1037,13 +1037,21 @@ const __vp_tarjeta = (() => {
 // completa encima, y al cerrarla se regresa al panel; encender/apagar, − / +, modos y velocidades siguen siendo
 // directos. Se quita el botón «Más» de los ventiladores (PANEL-18). Los Accesos rápidos de Casa no cambian.
 //
+// VIZIONS-PANEL-23 (0.18.0, aprobado el 3 dic 2026): «Ordenar» también dentro de los paneles laterales de Luces,
+// Persianas, Ventiladores y Aires (de Casa y de cada cuarto): arrastrar renglones compactos con agarradera
+// (sin interruptores ni barras mientras se ordena), con Restablecer / Cancelar / Listo. El orden (el de las fichas
+// de PANEL-21 y el de los paneles) pasa a ser DE LA CASA: se guarda en los datos de sistema del frontend de Home
+// Assistant (frontend/set_system_data, solo admin), todas las tablets y usuarios lo leen y se actualiza en vivo
+// (subscribe_system_data). Por eso «Ordenar» solo aparece con un usuario administrador (ya no con el candado).
+// Mientras la casa no tenga orden guardado, se usa el que el usuario guardó con PANEL-21.
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.17.0';
+const VERSION_PANEL = '0.18.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -1247,7 +1255,7 @@ const TXT = {
     errorRegistro: 'No se pudo leer Home Assistant. Reintentando…',
     errorOrden: 'No se pudo enviar la orden. Intenta de nuevo.',
     cuartos: 'Cuartos', accesos: 'Accesos rápidos',
-    ordenar: 'Ordenar', ordenandoT: 'Ordenando', restablecer: 'Restablecer', errorGuardarOrden: 'No se pudo guardar el orden. Quedó el de antes.', arrastraOrden: 'Arrastra las fichas para ordenarlas',
+    ordenar: 'Ordenar', ordenandoT: 'Ordenando', restablecer: 'Restablecer', errorGuardarOrden: 'No se pudo guardar el orden. Quedó el de antes.', arrastraOrden: 'Arrastra las fichas para ordenarlas', arrastraLat: 'Arrastra para ordenar', arrastraLatAria: 'Arrastra para ordenar esta lista',
     tocanPuerta: 'Tocan a la puerta', cierraSola: 'Se cierra sola en 60 s', timbreT: 'Timbre', sinCamaraTimbre: 'El timbre no tiene cámara',
     camaras: 'Cámaras', enLinea: (n) => `${n} EN LÍNEA`, sinConexionN: (n) => `${n} SIN CONEXIÓN`, sinConexion: 'Sin conexión', enVivo: 'EN VIVO', verTodas: 'Ver todas', pantallaCompleta: 'Pantalla completa', salirPantalla: 'Salir de pantalla completa', abrirCamara: (n) => `Abrir ${n} en grande`, camarasChip: (n) => (n === 1 ? '1 en línea' : `${n} en línea`),
     brillo: 'Brillo', tono: 'Tono de blanco', tonos: { 2700: 'Cálido', 4000: 'Neutro', 6500: 'Frío' }, color: 'Color',
@@ -1309,7 +1317,7 @@ const TXT = {
     errorRegistro: 'Could not read Home Assistant. Retrying…',
     errorOrden: 'The command could not be sent. Please try again.',
     cuartos: 'Rooms', accesos: 'Quick access',
-    ordenar: 'Reorder', ordenandoT: 'Reordering', restablecer: 'Reset', errorGuardarOrden: 'Could not save the order. The previous one is kept.', arrastraOrden: 'Drag the tiles to reorder them',
+    ordenar: 'Reorder', ordenandoT: 'Reordering', restablecer: 'Reset', errorGuardarOrden: 'Could not save the order. The previous one is kept.', arrastraOrden: 'Drag the tiles to reorder them', arrastraLat: 'Drag to reorder', arrastraLatAria: 'Drag to reorder this list',
     tocanPuerta: 'Someone is at the door', cierraSola: 'Closes by itself in 60 s', timbreT: 'Doorbell', sinCamaraTimbre: 'The doorbell has no camera',
     camaras: 'Cameras', enLinea: (n) => `${n} ONLINE`, sinConexionN: (n) => `${n} OFFLINE`, sinConexion: 'Offline', enVivo: 'LIVE', verTodas: 'View all', pantallaCompleta: 'Full screen', salirPantalla: 'Exit full screen', abrirCamara: (n) => `Open ${n} full size`, camarasChip: (n) => `${n} online`,
     brillo: 'Brightness', tono: 'White tone', tonos: { 2700: 'Warm', 4000: 'Neutral', 6500: 'Cool' }, color: 'Color',
@@ -1530,6 +1538,36 @@ function barraOrden(fila, titulo, ordenando, idioma) {
     ? `<button class="ord-btn suave" data-orden="restablecer">${esc(T.restablecer)}</button><button class="ord-btn" data-orden="cancelar">${esc(T.cancelar)}</button><button class="ord-btn listo2" data-orden="listo">${esc(T.listo)}</button>`
     : `<button class="ord-btn" data-ordenar="${esc(fila)}" aria-label="${esc(T.arrastraOrden)}">${esc(T.ordenar)}</button>`;
   return `<div class="ord-barra der">${et ? `<span class="etiqueta">${esc(et)}</span>` : ''}<span class="ord-esp"></span>${bts}</div>`;
+}
+
+// ------------------------------------------------------------------ PANEL-23: ordenar dentro de los paneles laterales
+
+const TIPOS_ORDEN_LAT = ['luces', 'persianas', 'ventiladores', 'aire'];
+// La fila del orden de un panel lateral ({ tipo, grupo }) o null si ese panel no se ordena.
+function filaLateral(lateral) {
+  if (!lateral || !TIPOS_ORDEN_LAT.includes(lateral.tipo) || typeof lateral.grupo !== 'string') return null;
+  const f = `l_${lateral.tipo}_${lateral.grupo}`;
+  return CLAVE_FILA.test(f) ? f : null;
+}
+// El orden que vale: el de la casa (datos de sistema); si la casa todavía no tiene (null), el que el usuario guardó
+// con PANEL-21.
+function ordenEfectivo(casa, usuario) {
+  return casa !== null && casa !== undefined ? ordenValido(casa) : ordenValido(usuario);
+}
+// La barra de arriba de la lista de un panel lateral: «Ordenar» o, ordenando, Restablecer / Cancelar / Listo.
+function barraOrdenLat(fila, ordenando, idioma) {
+  const T = TXT[idioma];
+  const bts = ordenando
+    ? `<button class="ord-btn suave" data-orden="restablecer">${esc(T.restablecer)}</button><button class="ord-btn" data-orden="cancelar">${esc(T.cancelar)}</button><button class="ord-btn listo2" data-orden="listo">${esc(T.listo)}</button>`
+    : `<button class="ord-btn" data-ordenar="${esc(fila)}" aria-label="${esc(T.arrastraLatAria)}">${esc(T.ordenar)}</button>`;
+  return `<div class="ord-barra lat">${ordenando ? `<span class="etiqueta">${esc(T.arrastraLat)}</span>` : ''}<span class="ord-esp"></span>${bts}</div>`;
+}
+// Un renglón compacto para ordenar: nombre, estado y la agarradera (sin interruptores ni barras).
+function htmlRenglonOrden(d, estados, idioma, lugar) {
+  const T = TXT[idioma];
+  const f = fichaDe(d, estados, idioma);
+  const sub = [lugar, f.disponible ? f.sub : T.sinConexion].filter(Boolean).join(' · ');
+  return `<div class="lz ord-r${f.disponible ? '' : ' nodisp'}"><div class="lz-cab"><span class="lz-tx"><span class="lz-nom"><span>${esc(f.nombre)}</span></span><span class="lz-sub">${esc(sub)}</span></span><span class="agarre" aria-hidden="true">${svg(ICONOS.agarre, 20)}</span></div></div>`;
 }
 
 // ------------------------------------------------------------------ PANEL-20: timbre
@@ -2455,6 +2493,12 @@ button.clm-tx .clm-nom svg{flex:none;stroke:currentColor;opacity:0.7}
 .fila.ordenando .agarre{position:absolute;right:10px;bottom:10px;line-height:0;opacity:.85}
 .fila.ordenando .agarre svg{stroke:#fff}
 .fila.ordenando [data-ord].levantada{box-shadow:0 18px 40px rgba(0,0,0,0.45);outline-color:#FFE2B0;z-index:3;cursor:grabbing}
+.ord-barra.lat{margin:0 0 12px;flex-wrap:wrap;row-gap:8px}
+.ord-barra.lat .etiqueta{flex:1 0 100%}
+.lista-lat.ordenando [data-ord]{outline:1.5px dashed rgba(255,255,255,0.35);outline-offset:-1px;position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.lista-lat.ordenando [data-ord].levantada{box-shadow:0 18px 40px rgba(0,0,0,0.5);outline-color:#FFE2B0;z-index:3;cursor:grabbing}
+.lz.ord-r .agarre{flex:none;line-height:0;opacity:.85}
+.lz.ord-r .agarre svg{stroke:#fff}
 .fondo-hoja.timbre-f,.hoja.timbre-h{z-index:10}
 .hoja.timbre-h{max-width:760px;gap:18px}
 .timbre-cab{display:flex;align-items:center;gap:14px}
@@ -2995,9 +3039,11 @@ function htmlBocina(d, estados, idioma, vista) {
 }
 
 // PANEL-07: un panel lateral (audio, aires o cámaras). `cuerpo` va en la lista que se desliza; `pie` abajo.
-function htmlLateral(tipo, titulo, cuerpo, idioma, pie = '', arriba = '') {
+// PANEL-23: `fila` (si el panel se ordena) va en la lista como data-fila; `ordenando` la marca.
+function htmlLateral(tipo, titulo, cuerpo, idioma, pie = '', arriba = '', fila = '', ordenando = false) {
   const T = TXT[idioma];
-  return `<div class="fondo-lateral" data-cerrar-lateral="1"></div><div class="lateral" role="dialog" aria-modal="true" aria-label="${esc(titulo)}" tabindex="-1" data-lateral="${esc(tipo)}"><div class="asa" data-asa="lateral" aria-hidden="true"></div><div class="cab-lat"><span class="etiqueta">${esc(titulo)}</span><button class="cerrar" data-cerrar-lateral="1" aria-label="${esc(T.cerrar)}">${svg(ICONOS.cerrar, 20)}</button></div>${arriba}<div class="lista-lat">${cuerpo}</div>${pie}</div>`;
+  const lista = fila ? `<div class="lista-lat${ordenando ? ' ordenando' : ''}" data-fila="${esc(fila)}">` : '<div class="lista-lat">';
+  return `<div class="fondo-lateral" data-cerrar-lateral="1"></div><div class="lateral" role="dialog" aria-modal="true" aria-label="${esc(titulo)}" tabindex="-1" data-lateral="${esc(tipo)}"><div class="asa" data-asa="lateral" aria-hidden="true"></div><div class="cab-lat"><span class="etiqueta">${esc(titulo)}</span><button class="cerrar" data-cerrar-lateral="1" aria-label="${esc(T.cerrar)}">${svg(ICONOS.cerrar, 20)}</button></div>${arriba}${lista}${cuerpo}</div>${pie}</div>`;
 }
 
 // ------------------------------------------------------------------ PANEL-08: luces y persianas agrupadas
@@ -3454,22 +3500,31 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
   if (grupo && !enCamaras && !enEscenas && !enMusica && (grupo.id === CASA ? !cuartoSel : cuartoSel && cuartoSel.id === grupo.id)) {
     const lugarDe = (d) => (grupo.id === CASA ? (modelo.cuartos.find((c) => c.id !== OTROS && c.dispositivos.some((x) => x.entidad === d.entidad)) || {}).nombre || '' : '');
     const favs = modelo.favoritos || new Set();
+    // PANEL-23: los paneles de luces, persianas, ventiladores y aires van en el orden de la casa; el admin los ordena.
+    const filaG = filaLateral(vista.lateral);
+    const filaL = filaG && vista.puedeOrdenar && grupo.lista.length >= 2 ? filaG : '';
+    const ordL = filaL && vista.ordenando && vista.ordenando.fila === filaL ? vista.ordenando : null;
+    const enOrden = (dibujo) => {
+      const piezas = ordenarPiezas(grupo.lista.map((d) => ({ clave: d.entidad, d })), ordL ? ordL.claves : filaG && (vista.orden || {})[filaG]);
+      return piezas.map(({ d }) => (ordL ? marcarPieza(htmlRenglonOrden(d, estados, idioma, lugarDe(d)), d.entidad) : filaL ? marcarPieza(dibujo(d), d.entidad) : dibujo(d))).join('');
+    };
+    const barraL = filaL ? barraOrdenLat(filaL, !!ordL, idioma) : '';
     if (grupo.tipo === 'luces' || grupo.tipo === 'persianas') {
       const titulo = grupo.tipo === 'luces' ? T.lucesDeCuarto(grupo.nombre) : grupo.id === CASA ? T.persianasCasa : T.persianasDeCuarto(grupo.nombre);
-      const cuerpo = grupo.lista.map((d) => htmlRenglon(d, estados, idioma, vista, { favorito: favs.has(d.entidad), lugar: lugarDe(d) })).join('');
-      audio = htmlLateral(grupo.tipo, titulo, cuerpo, idioma, '', htmlAccionesTodas(grupo.tipo, grupo.id, idioma));
+      const cuerpo = enOrden((d) => htmlRenglon(d, estados, idioma, vista, { favorito: favs.has(d.entidad), lugar: lugarDe(d) }));
+      audio = htmlLateral(grupo.tipo, titulo, cuerpo, idioma, '', ordL ? barraL : htmlAccionesTodas(grupo.tipo, grupo.id, idioma) + barraL, filaL, !!ordL);
     } else if (grupo.tipo === 'ventiladores') {
       // PANEL-11: una tarjeta por ventilador; con 2 o más, arriba «Apagar todos» / «Encender todos».
       const titulo = grupo.id === CASA ? T.ventiladoresCasa : T.ventiladoresDeCuarto(grupo.nombre);
-      const arriba = grupo.lista.length >= 2 ? htmlAccionesTodas('ventiladores', grupo.id, idioma) : '';
-      audio = htmlLateral('ventiladores', titulo, grupo.lista.map((d) => htmlVentilador(d, estados, idioma, lugarDe(d))).join(''), idioma, '', arriba);
+      const arriba = ordL ? barraL : (grupo.lista.length >= 2 ? htmlAccionesTodas('ventiladores', grupo.id, idioma) : '') + barraL;
+      audio = htmlLateral('ventiladores', titulo, enOrden((d) => htmlVentilador(d, estados, idioma, lugarDe(d))), idioma, '', arriba, filaL, !!ordL);
     } else if (grupo.tipo === 'escenas') {
       const pie = `<button class="btn-cam" data-ir-escenas="1">${svg(ICONOS.rejilla, 18)}<span>${esc(T.verTodas)}</span></button>`;
       audio = htmlLateral('escenas', T.escenas, htmlGruposEscenas(modelo.gruposEscenas || [], estados, opc, idioma, true), idioma, pie);
     } else if (grupo.tipo === 'audio') {
       audio = htmlLateral('audio', grupo.id === CASA ? T.audioCasa : T.audioDe(grupo.nombre), grupo.lista.map((d) => htmlBocina(d, estados, idioma, vista)).join(''), idioma);
     } else if (grupo.tipo === 'aire') {
-      audio = htmlLateral('aire', grupo.id === CASA ? T.airesCasa : T.airesDe(grupo.nombre), grupo.lista.map((d) => htmlAire(d, estados, idioma, lugarDe(d))).join(''), idioma);
+      audio = htmlLateral('aire', grupo.id === CASA ? T.airesCasa : T.airesDe(grupo.nombre), enOrden((d) => htmlAire(d, estados, idioma, lugarDe(d))), idioma, '', barraL, filaL, !!ordL);
     } else {
       const n = grupo.lista.filter((c) => camaraEnLinea(estados[c.entidad])).length;
       const pie = `<button class="btn-cam" data-ir-camaras="1">${svg(ICONOS.rejilla, 18)}<span>${esc(T.verTodas)}</span></button>`;
@@ -4588,6 +4643,20 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
           /* sin permiso para ese evento: se queda con el sondeo */
         }
       }
+      // PANEL-23: el orden de la casa en vivo (si el admin ordena en otro lado, aquí se ve al momento).
+      try {
+        if (con && typeof con.subscribeMessage === 'function') {
+          const u = await con.subscribeMessage((m) => {
+            if (!m || m.value === null || m.value === undefined) return;
+            this._orden = ordenValido(m.value);
+            this._render();
+          }, { type: 'frontend/subscribe_system_data', key: LLAVE_ORDEN });
+          if (!this._conectado) u();
+          else this._unsubs.push(u);
+        }
+      } catch {
+        /* sin suscripción: se queda con lo que se leyó */
+      }
       if (!this._sondeo) this._sondeo = setInterval(() => this._recargar(), 60000);
       this._recargar();
     }
@@ -4620,10 +4689,21 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
     }
 
     // PANEL-21
+    // PANEL-23: el orden de la casa (datos de sistema); si la casa aún no tiene, el que este usuario guardó antes.
     async _leerOrden() {
       try {
-        const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: LLAVE_ORDEN });
-        this._orden = ordenValido(r && r.value);
+        const r = await this._hass.callWS({ type: 'frontend/get_system_data', key: LLAVE_ORDEN });
+        const casa = r ? r.value : null;
+        let usuario = null;
+        if (casa === null || casa === undefined) {
+          try {
+            const u = await this._hass.callWS({ type: 'frontend/get_user_data', key: LLAVE_ORDEN });
+            usuario = u ? u.value : null;
+          } catch {
+            usuario = null;
+          }
+        }
+        this._orden = ordenEfectivo(casa, usuario);
       } catch (e) {
         console.warn('[vizions-panel] orden', e);
         this._orden = null;
@@ -4631,14 +4711,20 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       this._render();
     }
 
+    // PANEL-23: el orden es de la casa y solo un admin puede guardarlo (el candado ya no basta).
     _puedeOrdenar() {
       if (!this._hass || this._orden === null) return false;
-      const c = this._vistaCandado();
-      return this._hass.user?.is_admin === true || !!(c && c.abierto);
+      return this._hass.user?.is_admin === true;
     }
 
     _filaActual() {
       return esCasa(this._modeloActual, this._pestana) ? 'casa' : this._pestana;
+    }
+
+    // PANEL-23: ¿la fila que se ordena sigue a la vista? (la del panel lateral abierto, o la de la pestaña)
+    _filaVigente(fila) {
+      if (typeof fila === 'string' && fila.startsWith('l_')) return !!this._lateral && filaLateral(this._lateral) === fila;
+      return fila === this._filaActual();
     }
 
     _empezarOrden(fila) {
@@ -4646,7 +4732,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       if (!el) return;
       const claves = [...el.querySelectorAll(':scope > [data-ord]')].map((x) => x.dataset.ord);
       if (!claves.length) return;
-      this._lateral = null;
+      // PANEL-23: ordenando un panel lateral, el panel se queda abierto.
+      if (!fila.startsWith('l_')) this._lateral = null;
       this._ventana = null;
       this._ordenando = { fila, claves };
       this._render();
@@ -4659,7 +4746,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       this._ordArr = null;
       this._render();
       try {
-        await this._hass.callWS({ type: 'frontend/set_user_data', key: LLAVE_ORDEN, value: nuevo });
+        await this._hass.callWS({ type: 'frontend/set_system_data', key: LLAVE_ORDEN, value: nuevo });
       } catch (e) {
         console.warn('[vizions-panel] orden', e);
         this._orden = antes;
@@ -4684,12 +4771,12 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         return true;
       }
       // Ordenando, tocar una ficha no la prende ni abre nada.
-      return !!(this._ordenando && ev.target.closest('.fila.ordenando'));
+      return !!(this._ordenando && ev.target.closest('.fila.ordenando, .lista-lat.ordenando'));
     }
 
     _ordInicio(ev) {
       if (!this._ordenando || ev.button > 0) return;
-      const el = ev.target.closest('.fila.ordenando > [data-ord]');
+      const el = ev.target.closest('.fila.ordenando > [data-ord], .lista-lat.ordenando > [data-ord]');
       if (!el) return;
       ev.preventDefault();
       try {
@@ -4708,7 +4795,11 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const fila = a.el.parentElement;
       if (fila && typeof fila.getBoundingClientRect === 'function') {
         const r = fila.getBoundingClientRect();
-        if (ev.clientX > r.right - 40) fila.scrollLeft += 16;
+        // PANEL-23: la lista del panel lateral se recorre hacia arriba o abajo.
+        if (fila.classList.contains('lista-lat')) {
+          if (ev.clientY > r.bottom - 40) fila.scrollTop += 16;
+          else if (ev.clientY < r.top + 40) fila.scrollTop -= 16;
+        } else if (ev.clientX > r.right - 40) fila.scrollLeft += 16;
         else if (ev.clientX < r.left + 40) fila.scrollLeft -= 16;
       }
     }
@@ -4721,13 +4812,15 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       a.el.style.transform = '';
       if (!soltar || !this._ordenando) return;
       // El lugar: cuántas piezas quedan antes del dedo (misma línea a la izquierda, o líneas de arriba).
+      // PANEL-23: en la lista del panel lateral (una columna), las que tienen el centro arriba del dedo.
+      const enLista = a.el.parentElement.classList.contains('lista-lat');
       const otras = [...a.el.parentElement.querySelectorAll(':scope > [data-ord]')].filter((x) => x !== a.el);
       let i = 0;
       for (const x of otras) {
         const r = x.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
-        if (cy + r.height / 2 < ev.clientY || (Math.abs(cy - ev.clientY) <= r.height / 2 && cx < ev.clientX)) i += 1;
+        if (enLista ? cy < ev.clientY : cy + r.height / 2 < ev.clientY || (Math.abs(cy - ev.clientY) <= r.height / 2 && cx < ev.clientX)) i += 1;
       }
       const claves = moverA(this._ordenando.claves, a.clave, i);
       if (claves.join('\n') !== this._ordenando.claves.join('\n')) {
@@ -4766,7 +4859,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       if (!mus) this._confirmarTV = null;
       if (!mus) this._detalle = null;
       // PANEL-21: ordenar se deja si ya no se puede (candado cerrado) o si se cambió de pestaña.
-      if (this._ordenando && (!this._puedeOrdenar() || this._ordenando.fila !== this._filaActual())) {
+      if (this._ordenando && (!this._puedeOrdenar() || !this._filaVigente(this._ordenando.fila))) {
         this._ordenando = null;
         this._ordArr = null;
       }
@@ -6033,6 +6126,6 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
   console.info(`%c VIZIONS PANEL %c ${VERSION_PANEL} `, 'background:#111;color:#FFE2B0', 'background:#FFE2B0;color:#111');
 }
 
-return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
+return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIPOS_ORDEN_LAT, filaLateral, ordenEfectivo, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
 })();
 export const VIZIONS_PANEL = __vp_tarjeta;

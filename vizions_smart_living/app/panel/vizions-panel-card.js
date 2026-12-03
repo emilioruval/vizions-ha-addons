@@ -1,6 +1,6 @@
-// Vizions Panel 0.16.2 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.17.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: eca6c758b9c35360549b011d98876d4d
+// Huella del contenido: 36dc8cc6a54b9add2f857de6fdf7612b
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1030,13 +1030,20 @@ const __vp_tarjeta = (() => {
 // («Elige algo de tu música» y la señal de Casa desaparecía). Ahora «idle» con canción cuenta como «en pausa» en la
 // pestaña Música, en la señal y su mini modal, en el detalle y al elegir qué grupo se muestra.
 //
+// VIZIONS-PANEL-22 (0.17.0, aprobado el 2 dic 2026): los aires y los ventiladores de un cuarto ya no salen como
+// fichas en su fila (tampoco la tarjeta «Ventiladores»): viven solo en su chip de arriba. Si el chip es de uno solo
+// (en Casa o en un cuarto), tocarlo abre directo su ventana; si ese aparato no tiene ventana, abre el panel lateral
+// como antes. En el panel lateral de aires y de ventiladores, tocar una tarjeta (su nombre lleva ›) abre la ventana
+// completa encima, y al cerrarla se regresa al panel; encender/apagar, − / +, modos y velocidades siguen siendo
+// directos. Se quita el botón «Más» de los ventiladores (PANEL-18). Los Accesos rápidos de Casa no cambian.
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.16.2';
+const VERSION_PANEL = '0.17.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -1279,7 +1286,7 @@ const TXT = {
     ventiladores: (n) => `${n} ventiladores`, ventiladores2: 'Ventiladores', ventiladoresDe: (on, n) => (on === 0 ? 'Todos apagados' : on === n ? 'Todos encendidos' : `${on} de ${n} encendidos`),
     ventiladoresCasa: 'Ventiladores de la casa', ventiladoresDeCuarto: (c) => `Ventiladores · ${c}`, abrirVentiladores: 'Abrir los ventiladores', apagarTodos: 'Apagar todos', encenderTodos: 'Encender todos',
     velocidad: 'Velocidad', velDe: (v, n) => `Vel. ${v} de ${n}`, oscilacion: 'Oscilación', encendidoV: 'Encendido',
-    modoVent: 'Modo', autoV: 'Auto', whoosh: 'Whoosh', direccion: 'Dirección', haciaAbajo: 'Hacia abajo', haciaArriba: 'Hacia arriba', luzVent: 'Luz', luzDe: (n) => `Luz de ${n}`, deN: (k, n) => `${k} de ${n}`, masControles: (n) => `Más controles de ${n}`, mas2: 'Más',
+    modoVent: 'Modo', autoV: 'Auto', whoosh: 'Whoosh', direccion: 'Dirección', haciaAbajo: 'Hacia abajo', haciaArriba: 'Hacia arriba', luzVent: 'Luz', luzDe: (n) => `Luz de ${n}`, deN: (k, n) => `${k} de ${n}`, masControles: (n) => `Más controles de ${n}`,
     aires: (n) => `${n} aires`, encendidosN: (n) => (n === 1 ? '1 encendido' : `${n} encendidos`), apagadosMin: 'apagados', adentro: (t) => `${t}° adentro`,
     airesCasa: 'Aires de la casa', airesDe: (c) => `Aires · ${c}`, abrirAires: 'Abrir los aires', abrirCamaras: 'Abrir las cámaras', camarasLat: (n) => `Cámaras · ${n} en línea`,
     clima: { 'clear-night': 'DESPEJADO', cloudy: 'NUBLADO', exceptional: 'EXCEPCIONAL', fog: 'NIEBLA', hail: 'GRANIZO', lightning: 'TORMENTA', 'lightning-rainy': 'TORMENTA', partlycloudy: 'PARCIALMENTE NUBLADO', pouring: 'AGUACERO', rainy: 'LLUVIA', snowy: 'NIEVE', 'snowy-rainy': 'AGUANIEVE', sunny: 'SOLEADO', windy: 'VIENTO', 'windy-variant': 'VIENTO' },
@@ -1341,7 +1348,7 @@ const TXT = {
     ventiladores: (n) => `${n} fans`, ventiladores2: 'Fans', ventiladoresDe: (on, n) => (on === 0 ? 'All off' : on === n ? 'All on' : `${on} of ${n} on`),
     ventiladoresCasa: 'Home fans', ventiladoresDeCuarto: (c) => `Fans · ${c}`, abrirVentiladores: 'Open fans', apagarTodos: 'Turn all off', encenderTodos: 'Turn all on',
     velocidad: 'Speed', velDe: (v, n) => `Speed ${v} of ${n}`, oscilacion: 'Oscillation', encendidoV: 'On',
-    modoVent: 'Mode', autoV: 'Auto', whoosh: 'Whoosh', direccion: 'Direction', haciaAbajo: 'Downward', haciaArriba: 'Upward', luzVent: 'Light', luzDe: (n) => `${n} light`, deN: (k, n) => `${k} of ${n}`, masControles: (n) => `More controls for ${n}`, mas2: 'More',
+    modoVent: 'Mode', autoV: 'Auto', whoosh: 'Whoosh', direccion: 'Direction', haciaAbajo: 'Downward', haciaArriba: 'Upward', luzVent: 'Light', luzDe: (n) => `${n} light`, deN: (k, n) => `${k} of ${n}`, masControles: (n) => `More controls for ${n}`,
     aires: (n) => `${n} A/C units`, encendidosN: (n) => `${n} on`, apagadosMin: 'off', adentro: (t) => `${t}° inside`,
     airesCasa: 'Home A/C', airesDe: (c) => `A/C · ${c}`, abrirAires: 'Open A/C', abrirCamaras: 'Open cameras', camarasLat: (n) => `Cameras · ${n} online`,
     clima: { 'clear-night': 'CLEAR', cloudy: 'CLOUDY', exceptional: 'EXCEPTIONAL', fog: 'FOG', hail: 'HAIL', lightning: 'STORM', 'lightning-rainy': 'STORM', partlycloudy: 'PARTLY CLOUDY', pouring: 'POURING', rainy: 'RAIN', snowy: 'SNOW', 'snowy-rainy': 'SLEET', sunny: 'SUNNY', windy: 'WINDY', 'windy-variant': 'WINDY' },
@@ -2311,6 +2318,11 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .clm-ic svg,.clm-pw svg,.clm-btn svg{stroke:currentColor}
 .clm-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .clm-nom{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.clm-tx{border:0;background:transparent;color:inherit;padding:0;margin:0;font:inherit;text-align:left;cursor:pointer;border-radius:12px}
+button.clm-tx .clm-nom{display:flex;align-items:center;gap:4px}
+.clm-n{min-width:0;overflow:hidden;text-overflow:ellipsis}
+button.clm-tx .clm-nom svg{flex:none;stroke:currentColor;opacity:0.7}
+.lateral .clm.abre{cursor:pointer}
 .clm-sub{font-size:14px;color:#85B7EB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quieta .clm-sub{color:#8FA3A7}
 .nodisp .clm-sub{color:#8A929E}
@@ -2404,7 +2416,6 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .seg.vel .opc{padding:0;font-size:17px;font-weight:600}
 .ic-opc{display:inline-flex;line-height:0}
 .der-et{display:flex;align-items:center;gap:12px}
-.vt-mas{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .clm.vt:not(.quieta):not(.nodisp){background:#3A2C1E;border-color:#D9B48A}
 .clm.vt:not(.quieta):not(.nodisp) .clm-ic{background:#5A4128;color:#F2D6B3}
 .clm.vt:not(.quieta):not(.nodisp) .clm-sub{color:#E8C9A4}
@@ -3125,6 +3136,7 @@ function htmlAire(d, estados, idioma, lugar) {
   const clases = ['clm'];
   if (!f.disponible) clases.push('nodisp');
   else if (!prendido) clases.push('quieta');
+  if (c) clases.push('abre');
   const ent = esc(d.entidad);
   const puedeOnOff = !!c && c.caps.includes(prendido ? 'apagar' : 'encender');
   const onoff = `<button class="clm-pw${prendido ? ' on' : ''}" data-control="onoff" data-valor="" data-entidad="${ent}" aria-pressed="${prendido ? 'true' : 'false'}" aria-label="${esc(prendido ? T.apagar : T.encender)}"${puedeOnOff ? '' : ' disabled'}>${svg(ICONOS.encendido, 22)}</button>`;
@@ -3136,7 +3148,7 @@ function htmlAire(d, estados, idioma, lugar) {
   if (prendido && c && c.modos.length) {
     cuerpo += `<div class="clm-modos">${c.modos.map((m) => `<button class="clm-modo${e.state === m ? ' sel' : ''}" data-control="modo" data-valor="${esc(m)}" data-entidad="${ent}" aria-pressed="${e.state === m ? 'true' : 'false'}">${esc(T.modos[m] || bonito(m))}</button>`).join('')}</div>`;
   }
-  return `<div class="${clases.join(' ')}" data-clima="${ent}"><div class="clm-cab"><span class="clm-ic">${icono(d.entidad, ICONOS.clima, 22)}</span><span class="clm-tx"><span class="clm-nom">${esc(f.nombre)}</span><span class="clm-sub">${esc(sub)}</span></span>${onoff}</div>${cuerpo}</div>`;
+  return `<div class="${clases.join(' ')}" data-clima="${ent}"><div class="clm-cab"><span class="clm-ic">${icono(d.entidad, ICONOS.clima, 22)}</span>${htmlTextoTarjeta(d.entidad, f.nombre, sub, !!c, T)}${onoff}</div>${cuerpo}</div>`;
 }
 
 // ------------------------------------------------------------------ PANEL-11: ventiladores (chip + panel lateral)
@@ -3168,6 +3180,9 @@ function htmlVentilador(d, estados, idioma, lugar) {
   const clases = ['clm', 'vt'];
   if (!f.disponible) clases.push('nodisp');
   else if (!prendido) clases.push('quieta');
+  // PANEL-22: con ventana, tocar la tarjeta la abre (en lugar del «Más» de PANEL-18).
+  const abre = !!controlesDe(d, estados);
+  if (abre) clases.push('abre');
   const ent = esc(d.entidad);
   const puedeOnOff = caps.includes(prendido ? 'apagar' : 'encender');
   const onoff = `<button class="clm-pw${prendido ? ' on' : ''}" data-control="onoff" data-valor="" data-entidad="${ent}" aria-pressed="${prendido ? 'true' : 'false'}" aria-label="${esc(prendido ? T.apagar : T.encender)}"${puedeOnOff ? '' : ' disabled'}>${svg(ICONOS.encendido, 22)}</button>`;
@@ -3182,9 +3197,14 @@ function htmlVentilador(d, estados, idioma, lugar) {
     const osc = prendido && est.oscilando === true;
     cuerpo += `<div class="vt-osc"><span>${esc(T.oscilacion)}</span><button class="lz-tg${osc ? ' on' : ''}" role="switch" aria-checked="${osc ? 'true' : 'false'}" data-control="oscilar" data-valor="" data-entidad="${ent}" aria-label="${esc(T.oscilacion)}"${prendido ? '' : ' disabled'}><i></i></button></div>`;
   }
-  // PANEL-18: «Más» abre la ventana del ventilador (si tiene algo más que encender/apagar).
-  const mas = controlesDe(d, estados) ? `<button class="vt-mas" data-vent-mas="${ent}" aria-label="${esc(T.masControles(f.nombre))}">${esc(T.mas2)}</button>` : '';
-  return `<div class="${clases.join(' ')}" data-clima="${ent}"><div class="clm-cab"><span class="clm-ic">${icono(d.entidad, ICONOS.ventilador, 22)}</span><span class="clm-tx"><span class="clm-nom">${esc(f.nombre)}</span><span class="clm-sub">${esc(sub)}</span></span>${mas}${onoff}</div>${cuerpo}</div>`;
+  return `<div class="${clases.join(' ')}" data-clima="${ent}"><div class="clm-cab"><span class="clm-ic">${icono(d.entidad, ICONOS.ventilador, 22)}</span>${htmlTextoTarjeta(d.entidad, f.nombre, sub, abre, T)}${onoff}</div>${cuerpo}</div>`;
+}
+
+// PANEL-22: el nombre y el estado de una tarjeta de aire o ventilador del panel lateral. Si el aparato tiene
+// ventana, es un botón (con ›) que la abre; si no, texto como antes.
+function htmlTextoTarjeta(entidad, nombre, sub, abre, T) {
+  if (!abre) return `<span class="clm-tx"><span class="clm-nom">${esc(nombre)}</span><span class="clm-sub">${esc(sub)}</span></span>`;
+  return `<button class="clm-tx" data-abrir="${esc(entidad)}" aria-label="${esc(T.masControles(nombre))}"><span class="clm-nom"><span class="clm-n">${esc(nombre)}</span>${svg(ICONOS.derecha, 16)}</span><span class="clm-sub">${esc(sub)}</span></button>`;
 }
 
 // ------------------------------------------------------------------ PANEL-07: cámaras (chip de Casa + panel lateral)
@@ -3383,7 +3403,7 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     const fichas = cuartoSel.dispositivos.map((d) => fichaDe(d, estados, idioma));
     const enc = encabezadoCuarto(fichas, estados, idioma);
     const bocinas = cuartoSel.bocinas || [];
-    // PANEL-07: el chip de aires del cuarto (sus fichas siguen en la fila) y el de audio.
+    // PANEL-07: el chip de aires del cuarto y el de audio. PANEL-22: los aires y los ventiladores viven solo en su chip.
     const aires = airesDe(cuartoSel);
     const cs = [];
     if (aires.length) cs.push(htmlChipAires(cuartoSel.id, aires, estados, idioma, abierto('aire', cuartoSel.id)));
@@ -3399,16 +3419,15 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     const persG = persianasDe(cuartoSel);
     const juntaL = lucesG.length >= 2;
     const juntaP = persG.length >= 2;
-    const juntaV = ventG.length >= 2;
     const piezas = [];
     let pusoL = false;
     let pusoP = false;
-    let pusoV = false;
     cuartoSel.dispositivos.forEach((d, i) => {
+      // PANEL-22: los aires y los ventiladores no van en la fila (ni la tarjeta «Ventiladores»): están en su chip.
+      if (d.tipo === 'clima' || d.tipo === 'ventilador') return;
       const enL = juntaL && lucesG.includes(d);
       const enP = juntaP && persG.includes(d);
-      const enV = juntaV && ventG.includes(d);
-      // PANEL-21: cada pieza con su clave (la entidad, o «grupo-luces» / «grupo-persianas» / «grupo-ventiladores»).
+      // PANEL-21: cada pieza con su clave (la entidad, o «grupo-luces» / «grupo-persianas»).
       if (enL && !pusoL) {
         piezas.push({ clave: 'grupo-luces', html: htmlGrupo('luces', cuartoSel.id, lucesG, estados, idioma, abierto('luces', cuartoSel.id)) });
         pusoL = true;
@@ -3417,18 +3436,14 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
         piezas.push({ clave: 'grupo-persianas', html: htmlGrupo('persianas', cuartoSel.id, persG, estados, idioma, abierto('persianas', cuartoSel.id)) });
         pusoP = true;
       }
-      if (enV && !pusoV) {
-        piezas.push({ clave: 'grupo-ventiladores', html: htmlGrupo('ventiladores', cuartoSel.id, ventG, estados, idioma, abierto('ventiladores', cuartoSel.id)) });
-        pusoV = true;
-      }
-      if ((enL || enP || enV) && !favs.has(d.entidad)) return;
-      piezas.push({ clave: d.entidad, html: htmlFicha(fichas[i], { ...opc(fichas[i]), favorito: (enL || enP || enV) && favs.has(d.entidad) }) });
+      if ((enL || enP) && !favs.has(d.entidad)) return;
+      piezas.push({ clave: d.entidad, html: htmlFicha(fichas[i], { ...opc(fichas[i]), favorito: (enL || enP) && favs.has(d.entidad) }) });
     });
     const ordR = vista.ordenando && vista.ordenando.fila === cuartoSel.id ? vista.ordenando : null;
     const html = ordenarPiezas(piezas, ordR ? ordR.claves : vista.orden && vista.orden[cuartoSel.id])
       .map((x) => (vista.puedeOrdenar ? marcarPieza(x.html, x.clave, !!ordR) : x.html))
       .join('');
-    const puntos = piezas.length + (pusoL ? 1 : 0) + (pusoP ? 1 : 0) + (pusoV ? 1 : 0) > 6 ? '<div class="puntos der" aria-hidden="true"><span></span><span></span></div>' : '';
+    const puntos = piezas.length + (pusoL ? 1 : 0) + (pusoP ? 1 : 0) > 6 ? '<div class="puntos der" aria-hidden="true"><span></span><span></span></div>' : '';
     if (piezas.length) abajo = `<div class="abajo">${vista.puedeOrdenar ? barraOrden(cuartoSel.id, ordR ? cuartoSel.nombre : '', !!ordR, idioma) : ''}<div class="fila der${ordR ? ' ordenando' : ''}" data-fila="${esc(cuartoSel.id)}">${html}</div>${puntos}</div>`;
   }
   // PANEL-13: el aviso del límite de Spotify trae un botón para unir a lo que suena.
@@ -5253,6 +5268,11 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
                 : chip.dataset.escenasChip
                   ? { tipo: 'escenas', grupo: CASA }
                   : { tipo: 'camaras', grupo: CASA };
+        // PANEL-22: el chip de un solo aire o ventilador abre directo su ventana (si no tiene, el panel como antes).
+        if (l.tipo === 'aire' || l.tipo === 'ventiladores') {
+          const g = grupoLateral(this._modeloActual, l);
+          if (g && g.lista.length === 1 && this._abrirVentana(g.lista[0].entidad)) return;
+        }
         if (this._lateral && this._lateral.tipo === l.tipo && this._lateral.grupo === l.grupo) this._cerrarLateral();
         else this._abrirLateral(l);
         return;
@@ -5264,11 +5284,11 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         this._irACamaras(irCam.dataset.camara || null);
         return;
       }
-      // PANEL-18: «Más» de un ventilador en el panel lateral.
-      const vMas = ev.target.closest('[data-vent-mas]');
-      if (vMas) {
-        this._lateral = null;
-        this._abrirVentana(vMas.dataset.ventMas);
+      // PANEL-22: en el panel lateral, tocar la tarjeta de un aire o ventilador (su nombre o donde no haya botón)
+      // abre su ventana encima; el panel se queda abajo y al cerrar la ventana se regresa a él.
+      const abrir = ev.target.closest('.lateral [data-abrir]') || (ev.target.closest('button, input') ? null : ev.target.closest('.lateral .clm.abre[data-clima]'));
+      if (abrir) {
+        this._abrirVentana(abrir.dataset.abrir || abrir.dataset.clima);
         return;
       }
       const ctl = ev.target.closest('button[data-control]');

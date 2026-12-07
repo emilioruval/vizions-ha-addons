@@ -1,6 +1,6 @@
-// Vizions Panel 0.18.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.19.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: cda436cc7581b624aa73791ecdb2d51b
+// Huella del contenido: 99a3ede6ff3232707d77fd839c76835e
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1045,13 +1045,19 @@ const __vp_tarjeta = (() => {
 // (subscribe_system_data). Por eso «Ordenar» solo aparece con un usuario administrador (ya no con el candado).
 // Mientras la casa no tenga orden guardado, se usa el que el usuario guardó con PANEL-21.
 //
+// VIZIONS-PANEL-24 (0.19.0, aprobado el 7 dic 2026): los aires y los ventiladores siguen viviendo en su chip, y los
+// que tengan la etiqueta de favoritos («Vizions Panel Favorito», la misma de las luces y persianas sueltas) salen
+// además como ficha propia en la fila de su cuarto, como antes de PANEL-22: tocarla prende o apaga y dejarla
+// presionada abre su ventana. Sin estrella (no salen de un grupo) y sin la tarjeta «Ventiladores». Sin la etiqueta
+// todo queda como en 0.18.0. Las fichas nuevas entran al orden de la fila (PANEL-21/23) con su entidad como clave.
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.18.0';
+const VERSION_PANEL = '0.19.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -3449,7 +3455,7 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     const fichas = cuartoSel.dispositivos.map((d) => fichaDe(d, estados, idioma));
     const enc = encabezadoCuarto(fichas, estados, idioma);
     const bocinas = cuartoSel.bocinas || [];
-    // PANEL-07: el chip de aires del cuarto y el de audio. PANEL-22: los aires y los ventiladores viven solo en su chip.
+    // PANEL-07: el chip de aires del cuarto y el de audio. PANEL-22: los aires y los ventiladores viven en su chip (PANEL-24: y en la fila si son favoritos).
     const aires = airesDe(cuartoSel);
     const cs = [];
     if (aires.length) cs.push(htmlChipAires(cuartoSel.id, aires, estados, idioma, abierto('aire', cuartoSel.id)));
@@ -3469,8 +3475,10 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     let pusoL = false;
     let pusoP = false;
     cuartoSel.dispositivos.forEach((d, i) => {
-      // PANEL-22: los aires y los ventiladores no van en la fila (ni la tarjeta «Ventiladores»): están en su chip.
-      if (d.tipo === 'clima' || d.tipo === 'ventilador') return;
+      // PANEL-22: los aires y los ventiladores viven en su chip (sin tarjeta «Ventiladores»). PANEL-24: los que tienen la
+      // etiqueta de favoritos salen también como tarjeta propia en la fila del cuarto (sin estrella: no salen de un grupo).
+      const enChip = d.tipo === 'clima' || d.tipo === 'ventilador';
+      if (enChip && !favs.has(d.entidad)) return;
       const enL = juntaL && lucesG.includes(d);
       const enP = juntaP && persG.includes(d);
       // PANEL-21: cada pieza con su clave (la entidad, o «grupo-luces» / «grupo-persianas»).

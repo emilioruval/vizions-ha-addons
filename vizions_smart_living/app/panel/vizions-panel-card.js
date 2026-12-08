@@ -1,6 +1,6 @@
-// Vizions Panel 0.19.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.20.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 99a3ede6ff3232707d77fd839c76835e
+// Huella del contenido: 057a2ac0d07f7d9184d6b406f9e53864
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1051,13 +1051,19 @@ const __vp_tarjeta = (() => {
 // presionada abre su ventana. Sin estrella (no salen de un grupo) y sin la tarjeta «Ventiladores». Sin la etiqueta
 // todo queda como en 0.18.0. Las fichas nuevas entran al orden de la fila (PANEL-21/23) con su entidad como clave.
 //
+// VIZIONS-PANEL-25 (0.20.0, aprobado el 7 dic 2026): la ventana del ventilador ya no tiene «Dirección» (hacia
+// abajo / hacia arriba): confundía al cliente y en Vallarta no se usa la calefacción (antes de actualizar, dejar los
+// ventiladores hacia abajo). Y la velocidad ya no se brinca: cada botón manda el porcentaje redondeado hacia abajo
+// (el mismo que Home Assistant reporta para esa velocidad), porque integraciones como Big Ass Fans (7 velocidades)
+// convierten el porcentaje redondeando hacia arriba (math.ceil): con 29 % el botón 2 caía en la 3.
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.19.0';
+const VERSION_PANEL = '0.20.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -2040,7 +2046,7 @@ function ordenControl(d, estados, control, valor) {
       const n = pasosVentilador(a);
       const v = Number(valor);
       if (!caps.includes('velocidad') || !Number.isInteger(v) || v < 1 || v > n) return null;
-      const p = { porcentaje: Math.round((v * 100) / n) };
+      const p = { porcentaje: Math.floor((v * 100) / n) };
       return ac.velocidad.validar(p) ? propio(ac.velocidad.servicio(null, p)) : null;
     }
     if (control === 'oscilar') return caps.includes('oscilar') && e.state === 'on' ? propio(ac.oscilar.servicio(null, { valor: a.oscillating !== true })) : null;
@@ -2051,7 +2057,7 @@ function ordenControl(d, estados, control, valor) {
       if (a.preset_mode !== 'auto') return propio(ac.auto.servicio());
       const n = pasosVentilador(a);
       const p = num(a.percentage);
-      const porcentaje = p !== null && p > 0 ? Math.round(p) : n ? Math.round(100 / n) : null;
+      const porcentaje = p !== null && p > 0 ? Math.round(p) : n ? Math.floor(100 / n) : null;
       return porcentaje !== null && caps.includes('velocidad') ? propio(ac.velocidad.servicio(null, { porcentaje })) : null;
     }
     const c = controlesDe(d, estados);
@@ -2927,10 +2933,7 @@ function htmlVentana(d, estados, idioma, vista, lugar) {
       const wh = c.whoosh ? opc('whoosh', '', `${ic(ICONOS.whoosh)}<span>${esc(T.whoosh)}</span>`, { sel: estados[c.whoosh].state === 'on' }) : '';
       cuerpo += bloque(T.modoVent, `<div class="opciones">${auto}${wh}</div>`);
     }
-    if (c.dir) {
-      const ic = (d2) => `<span class="ic-opc">${svg(d2, 18)}</span>`;
-      cuerpo += bloque(T.direccion, `<div class="seg">${opc('direccion', 'forward', `${ic(ICONOS.flechaAbajo)}<span>${esc(T.haciaAbajo)}</span>`, { sel: est.direccion === 'forward' })}${opc('direccion', 'reverse', `${ic(ICONOS.flechaArriba)}<span>${esc(T.haciaArriba)}</span>`, { sel: est.direccion === 'reverse' })}</div>`);
-    }
+    // PANEL-25: sin «Dirección» (hacia abajo / hacia arriba): confunde al cliente y en Vallarta no se usa.
     if (c.osc) {
       const osc = prendido && est.oscilando === true;
       cuerpo += bloque(T.oscilacion, '', `<button class="lz-tg${osc ? ' on' : ''}" role="switch" aria-checked="${osc ? 'true' : 'false'}" data-control="oscilar" data-valor="" aria-label="${esc(T.oscilacion)}"${prendido ? '' : ' disabled'}><i></i></button>`);

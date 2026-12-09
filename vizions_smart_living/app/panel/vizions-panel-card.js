@@ -1,6 +1,6 @@
-// Vizions Panel 0.20.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.21.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 057a2ac0d07f7d9184d6b406f9e53864
+// Huella del contenido: 15b61a49ed917881881e907eb2384e53
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1057,13 +1057,25 @@ const __vp_tarjeta = (() => {
 // (el mismo que Home Assistant reporta para esa velocidad), porque integraciones como Big Ass Fans (7 velocidades)
 // convierten el porcentaje redondeando hacia arriba (math.ceil): con 29 % el botón 2 caía en la 3.
 //
+// VIZIONS-PANEL-26 (0.21.0, aprobado el 8 dic 2026): la ventana del aire trae «Swing» con dos botones, Vertical y
+// Horizontal, si el aire los soporta (bits 32 / 512 con «off» y un modo que mueva, como el Cuby: auto). Cada botón
+// prende el movimiento o lo apaga; una posición fija cuenta como apagado. Lo demás queda como en 0.20.0.
+// También el SE (súper eficiente) del aire: un interruptor del mismo aparato cuyo id termina en «_se».
+//
+// VIZIONS-PANEL-27 (0.21.0, aprobado el 8 dic 2026, misma actualización que PANEL-26): en Casa, al principio de
+// «Accesos rápidos», dos tarjetas: «Apagar luces» (todas las luces del panel) y «Apagar todo» (luces, aires,
+// ventiladores, pausa a las bocinas que suenan y apaga las TVs; las persianas se cierran solo con
+// «cerrar_cortinas: true» en la tarjeta). Al primer toque, sin confirmación. Las escenas (y automatizaciones) van
+// como tarjetas en la fila de su cuarto (las que no tienen cuarto, en Accesos rápidos de Casa); se van la pestaña
+// «Escenas» y el chip «Escenas» de Casa.
+//
 // Se arma en un solo archivo con scripts/panel-construir.mjs.
 
 const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.20.0';
+const VERSION_PANEL = '0.21.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -1267,13 +1279,16 @@ const TXT = {
     errorRegistro: 'No se pudo leer Home Assistant. Reintentando…',
     errorOrden: 'No se pudo enviar la orden. Intenta de nuevo.',
     cuartos: 'Cuartos', accesos: 'Accesos rápidos',
+    // PANEL-27
+    apagarLuces: 'Apagar luces', apagarTodo: 'Apagar todo', lucesEncendidasN: (n) => (n === 1 ? '1 luz encendida' : `${n} luces encendidas`),
+    lucesApagadas: 'Todas apagadas', cosasEncendidasN: (n) => (n === 1 ? '1 cosa encendida' : `${n} cosas encendidas`), todoApagado: 'Todo apagado',
     ordenar: 'Ordenar', ordenandoT: 'Ordenando', restablecer: 'Restablecer', errorGuardarOrden: 'No se pudo guardar el orden. Quedó el de antes.', arrastraOrden: 'Arrastra las fichas para ordenarlas', arrastraLat: 'Arrastra para ordenar', arrastraLatAria: 'Arrastra para ordenar esta lista',
     tocanPuerta: 'Tocan a la puerta', cierraSola: 'Se cierra sola en 60 s', timbreT: 'Timbre', sinCamaraTimbre: 'El timbre no tiene cámara',
     camaras: 'Cámaras', enLinea: (n) => `${n} EN LÍNEA`, sinConexionN: (n) => `${n} SIN CONEXIÓN`, sinConexion: 'Sin conexión', enVivo: 'EN VIVO', verTodas: 'Ver todas', pantallaCompleta: 'Pantalla completa', salirPantalla: 'Salir de pantalla completa', abrirCamara: (n) => `Abrir ${n} en grande`, camarasChip: (n) => (n === 1 ? '1 en línea' : `${n} en línea`),
     brillo: 'Brillo', tono: 'Tono de blanco', tonos: { 2700: 'Cálido', 4000: 'Neutro', 6500: 'Frío' }, color: 'Color',
     colores: { ambar: 'Ámbar', coral: 'Coral', rosa: 'Rosa', violeta: 'Violeta', azul: 'Azul', turquesa: 'Turquesa' },
     apagar: 'Apagar', encender: 'Encender', listo: 'Listo', cerrar: 'Cerrar',
-    modo: 'Modo', ventilador: 'Ventilador', bajarTemp: 'Bajar temperatura', subirTemp: 'Subir temperatura', ahora: (t) => `ahora ${t}°`,
+    modo: 'Modo', ventilador: 'Ventilador', swing: 'Swing', swingV: 'Vertical', swingH: 'Horizontal', ahorro: 'Ahorro de energía', se: 'SE · Súper eficiente', bajarTemp: 'Bajar temperatura', subirTemp: 'Subir temperatura', ahora: (t) => `ahora ${t}°`,
     temperatura: 'Temperatura', soltarAplicar: 'Suelta para aplicar',
     modos: { cool: 'Frío', heat: 'Calor', dry: 'Seco', fan_only: 'Ventilador', auto: 'Auto', heat_cool: 'Auto' },
     vels: { auto: 'Auto', low: 'Baja', medium: 'Media', middle: 'Media', high: 'Alta', silent: 'Silencio', quiet: 'Silencio', turbo: 'Turbo', on: 'Encendido', off: 'Apagado', diffuse: 'Difuso', focus: 'Directo' },
@@ -1329,13 +1344,16 @@ const TXT = {
     errorRegistro: 'Could not read Home Assistant. Retrying…',
     errorOrden: 'The command could not be sent. Please try again.',
     cuartos: 'Rooms', accesos: 'Quick access',
+    // PANEL-27
+    apagarLuces: 'Lights off', apagarTodo: 'All off', lucesEncendidasN: (n) => (n === 1 ? '1 light on' : `${n} lights on`),
+    lucesApagadas: 'All lights off', cosasEncendidasN: (n) => (n === 1 ? '1 thing on' : `${n} things on`), todoApagado: 'Everything off',
     ordenar: 'Reorder', ordenandoT: 'Reordering', restablecer: 'Reset', errorGuardarOrden: 'Could not save the order. The previous one is kept.', arrastraOrden: 'Drag the tiles to reorder them', arrastraLat: 'Drag to reorder', arrastraLatAria: 'Drag to reorder this list',
     tocanPuerta: 'Someone is at the door', cierraSola: 'Closes by itself in 60 s', timbreT: 'Doorbell', sinCamaraTimbre: 'The doorbell has no camera',
     camaras: 'Cameras', enLinea: (n) => `${n} ONLINE`, sinConexionN: (n) => `${n} OFFLINE`, sinConexion: 'Offline', enVivo: 'LIVE', verTodas: 'View all', pantallaCompleta: 'Full screen', salirPantalla: 'Exit full screen', abrirCamara: (n) => `Open ${n} full size`, camarasChip: (n) => `${n} online`,
     brillo: 'Brightness', tono: 'White tone', tonos: { 2700: 'Warm', 4000: 'Neutral', 6500: 'Cool' }, color: 'Color',
     colores: { ambar: 'Amber', coral: 'Coral', rosa: 'Pink', violeta: 'Violet', azul: 'Blue', turquesa: 'Turquoise' },
     apagar: 'Turn off', encender: 'Turn on', listo: 'Done', cerrar: 'Close',
-    modo: 'Mode', ventilador: 'Fan', bajarTemp: 'Lower temperature', subirTemp: 'Raise temperature', ahora: (t) => `now ${t}°`,
+    modo: 'Mode', ventilador: 'Fan', swing: 'Swing', swingV: 'Vertical', swingH: 'Horizontal', ahorro: 'Energy saving', se: 'SE · Super efficient', bajarTemp: 'Lower temperature', subirTemp: 'Raise temperature', ahora: (t) => `now ${t}°`,
     temperatura: 'Temperature', soltarAplicar: 'Release to apply',
     modos: { cool: 'Cool', heat: 'Heat', dry: 'Dry', fan_only: 'Fan', auto: 'Auto', heat_cool: 'Auto' },
     vels: { auto: 'Auto', low: 'Low', medium: 'Medium', middle: 'Medium', high: 'High', silent: 'Quiet', quiet: 'Quiet', turbo: 'Turbo', on: 'On', off: 'Off', diffuse: 'Diffuse', focus: 'Focus' },
@@ -1409,6 +1427,7 @@ const ICONOS = {
   borrar: 'M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z M18 9l-6 6 M12 9l6 6',
   autoVent: 'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1 M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   whoosh: 'M3 8h10a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M3 16h7', flechaAbajo: 'M12 5v14 M6 13l6 6 6-6', flechaArriba: 'M12 19V5 M6 11l6-6 6 6',
+  swingV: 'M12 4v16 M8 8l4-4 4 4 M8 16l4 4 4-4', ahorro: 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12', swingH: 'M4 12h16 M8 8l-4 4 4 4 M16 8l4 4-4 4',
   desagrupar: 'M9 12h11 M16 8l4 4-4 4 M4 5v14',
   timbre: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2 M10 21h4',
   agarre: 'M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01',
@@ -1816,6 +1835,17 @@ function armarModelo({ etiquetas = [], dispositivos = [], entidades = [], areas 
     lista = lista.filter((d) => !duplicada(d));
     deInicio = deInicio.filter((d) => !duplicada(d));
   }
+  // PANEL-26: el SE de un aire: un interruptor del mismo aparato cuyo id termina en «_se» (en HA, un interruptor
+  // de plantilla ligado al aparato que manda el código del control por infrarrojo). El primero por entity_id.
+  const conSe = (d) => {
+    if (d.tipo !== 'clima') return d;
+    const e = ent.get(d.entidad);
+    if (!e?.device_id) return d;
+    const se = entidades.filter((x) => x && x !== e && x.device_id === e.device_id && typeof x.entity_id === 'string' && /^switch\.[a-z0-9_]+_se$/.test(x.entity_id) && !x.disabled_by).sort((a, b) => (a.entity_id < b.entity_id ? -1 : 1))[0];
+    return se ? { ...d, extras: { ...(d.extras || {}), se: se.entity_id } } : d;
+  };
+  lista = lista.map(conSe);
+  deInicio = deInicio.map(conSe);
   const porArea = new Map();
   const escenas = [];
   for (const d of lista) {
@@ -1889,6 +1919,11 @@ function accionDeToque(tipo, estado, caps) {
 }
 
 // Un dispositivo + los estados → lo que pinta la ficha.
+// PANEL-27: una persiana sin posición (assumed_state: por RF o infrarrojo, HA no sabe dónde quedó) en «unknown» sí
+// se puede usar: solo «unavailable» la desactiva. Su tarjeta no dice abierta ni cerrada.
+const sinPosicion = (d, e) => d?.tipo === 'cortina' && e?.state === 'unknown' && e.attributes?.assumed_state === true;
+const caido = (d, e) => !e || (noDisponibleDe(d.tipo).includes(e.state) && !sinPosicion(d, e));
+
 function fichaDe(d, estados, idioma = 'es') {
   const T = TXT[idioma];
   const dominio = d.entidad.split('.')[0];
@@ -1896,7 +1931,7 @@ function fichaDe(d, estados, idioma = 'es') {
   const base = { id: d.id, entidad: d.entidad, tipo: d.tipo, nombre, icono: iconoDe(d), on: false, pct: null, accion: null, disponible: false, sub: T.noDisp };
   const e = estados[d.entidad];
   const t = tipoDe(d.tipo);
-  if (!t || !e || noDisponibleDe(d.tipo).includes(e.state)) return base;
+  if (!t || caido(d, e)) return base;
   const extras = {};
   for (const [k, id] of Object.entries(d.extras || {})) if (estados[id]) extras[k] = estados[id];
   const caps = t.capacidadesDe(dominio, e.attributes || {}, extras);
@@ -1912,6 +1947,11 @@ function fichaDe(d, estados, idioma = 'es') {
     else if (est.movimiento === 'cerrando') f.sub = T.cerrando;
     else if (est.abierta) f.sub = num(est.posicion) !== null && est.posicion < 100 ? `${T.abierta} ${est.posicion} %` : T.abierta;
     else f.sub = T.cerrada;
+    if (sinPosicion(d, e)) {
+      f.on = false;
+      f.sub = '';
+      f.sinPosicion = true;
+    }
   } else if (d.tipo === 'clima') {
     f.on = est.encendido;
     if (!est.encendido) f.sub = T.apagado;
@@ -1958,13 +1998,73 @@ const bit = (a, b) => (Number(a?.supported_features) & b) === b;
 // «on_low» → «On low» para los modos que no están en la lista de textos.
 const bonito = (m) => { const t = String(m).replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 const modosDe = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && /^[a-z0-9_]{1,24}$/.test(x)) : []);
+// PANEL-26: el swing del aire, vertical (bit SWING_MODE 32) u horizontal (SWING_HORIZONTAL_MODE 512). Hace falta que la
+// lista traiga «off» y un modo que mueva («auto»; si no, «on», «swing», «both» o «vertical» / «horizontal»): el botón
+// prende ese modo o lo apaga. Una posición fija (top, left…) cuenta como sin swing: tocarlo lo prende.
+const SWING_V = 32, SWING_H = 512;
+// PANEL-26: el interruptor del SE existe y contesta.
+const vivoSe = (d, estados) => typeof d?.extras?.se === 'string' && !!estados[d.extras.se] && !['unavailable', 'unknown'].includes(estados[d.extras.se].state);
+function swingDe(a, horizontal = false) {
+  if (!bit(a, horizontal ? SWING_H : SWING_V)) return null;
+  const lista = modosDe(horizontal ? a?.swing_horizontal_modes : a?.swing_modes);
+  if (!lista.includes('off')) return null;
+  const mueve = ['auto', 'on', 'swing', 'both', horizontal ? 'horizontal' : 'vertical'].find((m) => lista.includes(m));
+  if (!mueve) return null;
+  return { mueve, activo: (horizontal ? a.swing_horizontal_mode : a.swing_mode) === mueve };
+}
+
+// PANEL-27: lo que apagan «Apagar luces» (cual 'luces') y «Apagar todo» ('todo'): [{ d, orden }] de lo que está
+// encendido y se puede apagar, cada entidad una vez. «todo»: luces, aires, ventiladores, bocinas que suenan (pausa),
+// TVs encendidas (media_player con device_class tv: apagar) y, con cortinas = true, las persianas abiertas (cerrar).
+const MP_APAGAR = 256;
+function objetivosApagado(modelo, estados, cual = 'todo', cortinas = false) {
+  if (!modelo || !estados || (cual !== 'luces' && cual !== 'todo')) return [];
+  const vistos = new Set();
+  const una = (d) => !!d && typeof d.entidad === 'string' && (vistos.has(d.entidad) ? false : (vistos.add(d.entidad), true));
+  const salida = [];
+  // capsDe ya deja fuera lo caído (cada tipo con su regla): aquí solo se mira si está encendido.
+  const estado = (d) => estados[d.entidad]?.state;
+  const pon = (d, accion) => {
+    if (!capsDe(d, estados).includes(accion)) return;
+    const o = ordenDe(d, accion);
+    if (o) salida.push({ d, orden: o });
+  };
+  const casa = [...(modelo.cuartos || []).flatMap((c) => c.dispositivos || []), ...(modelo.accesos || [])];
+  for (const d of casa) if (d.tipo === 'luz' && una(d) && estado(d) === 'on') pon(d, 'apagar');
+  if (cual === 'luces') return salida;
+  for (const d of modelo.aires || []) if (una(d) && estado(d) !== 'off') pon(d, 'apagar');
+  for (const d of modelo.ventiladores || []) if (una(d) && estado(d) === 'on') pon(d, 'apagar');
+  for (const d of modelo.bocinas || []) {
+    if (!una(d) || !capsDe(d, estados).length) continue;
+    const e = estados[d.entidad];
+    if (e.attributes?.device_class === 'tv') {
+      if (!['off', 'standby'].includes(e.state) && bit(e.attributes, MP_APAGAR)) salida.push({ d, orden: { dominio: 'media_player', servicio: 'turn_off', datos: { entity_id: d.entidad } } });
+    } else if (e.state === 'playing') pon(d, 'pausar');
+  }
+  if (cortinas) for (const d of modelo.persianas || []) if (una(d) && !['closed', 'closing'].includes(estado(d))) pon(d, 'cerrar');
+  return salida;
+}
+
+// PANEL-27: las órdenes juntas por servicio (una llamada con todas sus entidades).
+function agruparOrdenes(objetivos) {
+  const porServicio = new Map();
+  for (const { orden } of objetivos || []) {
+    if (!orden || typeof orden.datos?.entity_id !== 'string') continue;
+    const { entity_id, ...resto } = orden.datos;
+    const k = `${orden.dominio}.${orden.servicio}|${JSON.stringify(resto)}`;
+    if (!porServicio.has(k)) porServicio.set(k, { dominio: orden.dominio, servicio: orden.servicio, datos: { ...resto, entity_id: [] } });
+    const g = porServicio.get(k);
+    if (!g.datos.entity_id.includes(entity_id)) g.datos.entity_id.push(entity_id);
+  }
+  return [...porServicio.values()];
+}
 
 // Qué se puede ajustar en la ventana de un dispositivo (null = no tiene ventana).
 // PANEL-08: lo que un aparato permite (lista blanca de src/tipos.mjs), o [] si está caído.
 function capsDe(d, estados) {
   const e = estados[d.entidad];
   const t = tipoDe(d.tipo);
-  if (!t || !e || noDisponibleDe(d.tipo).includes(e.state)) return [];
+  if (!t || caido(d, e)) return [];
   const extras = {};
   for (const [k, id] of Object.entries(d.extras || {})) if (estados[id]) extras[k] = estados[id];
   return t.capacidadesDe(d.entidad.split('.')[0], e.attributes || {}, extras);
@@ -1973,7 +2073,7 @@ function capsDe(d, estados) {
 function controlesDe(d, estados) {
   const e = estados[d.entidad];
   const t = tipoDe(d.tipo);
-  if (!t || !e || noDisponibleDe(d.tipo).includes(e.state)) return null;
+  if (!t || caido(d, e)) return null;
   const dominio = d.entidad.split('.')[0];
   const a = e.attributes || {};
   const extras = {};
@@ -1991,6 +2091,10 @@ function controlesDe(d, estados) {
     c.temp = caps.includes('temperatura');
     c.modos = modosDe(a.hvac_modes).filter((m) => m !== 'off');
     c.vels = caps.includes('ventilador') ? modosDe(a.fan_modes) : [];
+    // PANEL-26
+    c.swing = !!swingDe(a);
+    c.swingH = !!swingDe(a, true);
+    c.se = vivoSe(d, estados) ? d.extras.se : null;
   } else if (d.tipo === 'bocina') {
     c.volumen = caps.includes('volumen');
     c.silencio = caps.includes('silenciar');
@@ -2130,6 +2234,20 @@ function ordenControl(d, estados, control, valor) {
       return c.modos?.includes(valor) ? propio('climate', 'set_hvac_mode', { hvac_mode: valor }) : null;
     case 'vent':
       return c.vels?.includes(valor) ? de('ventilador', { modo: valor }) : null;
+    case 'se': {
+      // PANEL-26: el interruptor del SE de este aire (switch.turn_on / turn_off).
+      if (d.tipo !== 'clima' || !vivoSe(d, estados)) return null;
+      return { dominio: 'switch', servicio: estados[d.extras.se].state === 'on' ? 'turn_off' : 'turn_on', datos: { entity_id: d.extras.se } };
+    }
+    case 'swing':
+    case 'swingh': {
+      // PANEL-26: prende el modo que mueve o lo apaga (lista blanca: solo esos dos valores).
+      const h = control === 'swingh';
+      const s = d.tipo === 'clima' ? swingDe(a, h) : null;
+      if (!s) return null;
+      const modo = s.activo ? 'off' : s.mueve;
+      return h ? propio('climate', 'set_swing_horizontal_mode', { swing_horizontal_mode: modo }) : propio('climate', 'set_swing_mode', { swing_mode: modo });
+    }
     case 'play':
       return d.tipo === 'bocina' ? de(e.state === 'playing' ? 'pausar' : 'reproducir') : null;
     case 'anterior':
@@ -2398,6 +2516,9 @@ button.clm-tx .clm-nom svg{flex:none;stroke:currentColor;opacity:0.7}
 .ic ha-state-icon{display:flex;color:inherit}
 .ficha .ic,.escena .ic{color:rgba(255,255,255,0.85)}
 .ficha.on .ic{color:var(--vp-tinte)}
+.ficha.apg-todo.on{--vp-tinte:#FF8A7A;background:rgba(120,34,28,0.55);border-color:rgba(255,138,122,0.6)}
+.ficha.apg-todo.on .est{color:#FFD9D3}
+.ficha.esc.on{--vp-tinte:#C9B6FF;background:rgba(70,52,130,0.6);border-color:rgba(201,182,255,0.7)}
 .grupo{flex:none;width:calc(clamp(150px,15vw,190px) * 2 + 14px);height:clamp(124px,12vw,150px);padding:16px 16px 14px;border-radius:22px;cursor:pointer;color:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:background-color .2s,border-color .2s}
 .g-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0}
 .g-tx{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -2781,6 +2902,8 @@ function htmlFicha(f, { espera = false, activada = false, idioma = 'es', favorit
   const T = TXT[idioma];
   const clases = ['ficha', 'vidrio'];
   if (favorito) clases.push('fav');
+  // PANEL-27: las escenas como tarjeta se pintan de morado al activarse.
+  if (f.tipo === 'escena') clases.push('esc');
   if (f.on || activada) clases.push('on');
   if (!f.disponible) clases.push('nodisp');
   if (espera) clases.push('espera');
@@ -2789,6 +2912,18 @@ function htmlFicha(f, { espera = false, activada = false, idioma = 'es', favorit
   const desactivada = !f.disponible || !f.accion ? ' disabled' : '';
   const presion = f.tipo === 'escena' ? '' : ` aria-pressed="${f.on ? 'true' : 'false'}"`;
   return `<button class="${clases.join(' ')}" data-ficha="${esc(f.entidad)}"${presion}${desactivada}><span class="cab"><span class="nom">${esc(f.nombre)}</span>${favorito ? `<span class="cab-ic">${svg(ICONOS.estrella, 14)}${icono(f.entidad, f.icono)}</span>` : icono(f.entidad, f.icono)}</span><span class="pie"><span class="est">${esc(sub)}</span>${barra}</span></button>`;
+}
+
+// PANEL-27: las tarjetas «Apagar luces» / «Apagar todo» de Casa (n = lo que apagaría ahora).
+function htmlApagar(cual, n, idioma, espera = false) {
+  const T = TXT[idioma];
+  const todo = cual === 'todo';
+  const clases = ['ficha', 'vidrio', 'apg', todo ? 'apg-todo' : 'apg-luces'];
+  if (n) clases.push('on');
+  if (espera) clases.push('espera');
+  const nom = todo ? T.apagarTodo : T.apagarLuces;
+  const est = todo ? (n ? T.cosasEncendidasN(n) : T.todoApagado) : n ? T.lucesEncendidasN(n) : T.lucesApagadas;
+  return `<button class="${clases.join(' ')}" data-apagar="${todo ? 'todo' : 'luces'}" aria-label="${esc(`${nom}: ${est}`)}"><span class="cab"><span class="nom">${esc(nom)}</span><span class="ic" aria-hidden="true">${svg(todo ? ICONOS.encendido : ICONOS.light, 30)}</span></span><span class="pie"><span class="est">${esc(est)}</span></span></button>`;
 }
 
 function htmlEscena(f, { espera = false, activada = false, idioma = 'es' } = {}) {
@@ -2915,6 +3050,20 @@ function htmlVentana(d, estados, idioma, vista, lugar) {
     }
     if (c.modos.length) cuerpo += bloque(T.modo, `<div class="seg">${c.modos.map((m) => opc('modo', m, esc(T.modos[m] || bonito(m)), { sel: e.state === m })).join('')}</div>`);
     if (c.vels.length) cuerpo += bloque(T.ventilador, `<div class="seg">${c.vels.map((m) => opc('vent', m, esc(T.vels[m] || bonito(m)), { sel: a.fan_mode === m })).join('')}</div>`);
+    // PANEL-26: Swing vertical / horizontal: cada botón prende o apaga el movimiento.
+    if (c.swing || c.swingH) {
+      const ic = (d2) => `<span class="ic-opc">${svg(d2, 18)}</span>`;
+      const sv = swingDe(a);
+      const sh = swingDe(a, true);
+      const b = (control, s, icono, texto) => (s ? opc(control, '', `${ic(icono)}<span>${esc(texto)}</span>`, { sel: s.activo, etiqueta: `${T.swing} ${texto}` }) : '');
+      cuerpo += bloque(T.swing, `<div class="seg">${b('swing', sv, ICONOS.swingV, T.swingV)}${b('swingh', sh, ICONOS.swingH, T.swingH)}</div>`);
+    }
+    // PANEL-26: SE (super eficiente): un botón que lo prende o lo apaga.
+    if (c.se) {
+      const ic = (d2) => `<span class="ic-opc">${svg(d2, 18)}</span>`;
+      const on = estados[c.se]?.state === 'on';
+      cuerpo += bloque(T.ahorro, `<div class="seg">${opc('se', '', `${ic(ICONOS.ahorro)}<span>${esc(T.se)}</span>`, { sel: on, etiqueta: T.se })}</div>`);
+    }
     const onoff = c.caps.includes(est.encendido ? 'apagar' : 'encender') ? `<button class="vidrio" data-control="onoff" data-valor="">${esc(est.encendido ? T.apagar : T.encender)}</button>` : '';
     pie = `<div class="pie-hoja">${onoff}${listo}</div>`;
   } else if (d.tipo === 'ventilador') {
@@ -3072,7 +3221,9 @@ function htmlGrupo(tipo, grupoId, lista, estados, idioma, abierta) {
   const luz = tipo === 'luces';
   const vent = tipo === 'ventiladores';
   const titulo = luz ? T.luces2 : vent ? T.ventiladores2 : T.persianas;
-  const sub = vivas.length ? (luz ? T.lucesDe(on, vivas.length) : vent ? T.ventiladoresDe(on, vivas.length) : T.persianasDe(on, vivas.length)) : T.noDisp;
+  // PANEL-27: las persianas sin posición no cuentan; si ninguna sabe su posición, sin texto.
+  const conPos = vivas.filter((f) => !f.sinPosicion);
+  const sub = vivas.length ? (luz ? T.lucesDe(on, vivas.length) : vent ? T.ventiladoresDe(on, vivas.length) : conPos.length ? T.persianasDe(on, conPos.length) : '') : T.noDisp;
   const seg = fichas.map((f) => `<i class="${f.disponible ? (f.on ? 'on' : 'off') : 'nd'}"></i>`).join('');
   const id = esc(grupoId);
   const boton = (accion, icono, etiqueta, extra = '') => `<button class="g-btn${extra}" data-todas="${accion}" data-cual="${tipo}" data-grupo-id="${id}" aria-label="${esc(etiqueta)}"${vivas.length ? '' : ' disabled'}>${svg(icono, 20)}</button>`;
@@ -3127,7 +3278,8 @@ function htmlChipPersianas(lista, estados, idioma, abierta) {
   const T = TXT[idioma];
   const vivas = lista.map((d) => fichaDe(d, estados, idioma)).filter((f) => f.disponible);
   const ab = vivas.filter((f) => f.on).length;
-  const et = ab ? T.abiertas(ab) : T.todasCerradas;
+  // PANEL-27: si ninguna sabe su posición, el chip no dice «Cerradas».
+  const et = ab ? T.abiertas(ab) : vivas.some((f) => !f.sinPosicion) ? T.todasCerradas : '';
   return `<button class="chip vidrio pers${ab ? '' : ' quieto'}" data-persianas-chip="1" aria-haspopup="dialog" aria-expanded="${abierta ? 'true' : 'false'}" aria-label="${esc(`${T.abrirPersianas}: ${et}`)}">${svg(ICONOS.cortina, 18)}<span class="va">${esc(T.persianas)}</span><span class="et">${esc(et)}</span>${svg(ICONOS.derecha, 16)}</button>`;
 }
 
@@ -3351,14 +3503,15 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
   const enCamaras = vista.pestana === CAMARAS && camaras.length > 0;
   // PANEL-08: pestaña «Escenas» (si hay), antes de Cámaras.
   const escenas = modelo.escenas || [];
-  const enEscenas = vista.pestana === ESCENAS && escenas.length > 0;
+  // PANEL-27: ya no hay pestaña «Escenas» (las escenas van como tarjetas en su cuarto).
+  const enEscenas = false;
   // PANEL-13: pestaña «Música» si hay bocinas de Music Assistant (PANEL-13b: justo después de Casa).
   const musica = modelo.musica && modelo.musica.bocinas && modelo.musica.bocinas.length ? modelo.musica : null;
   const enMusica = vista.pestana === MUSICA && !!musica;
   const cuartoSel = enCamaras || enEscenas || enMusica ? null : modelo.cuartos.find((c) => c.id === vista.pestana);
   const pestana = enCamaras ? CAMARAS : enEscenas ? ESCENAS : enMusica ? MUSICA : cuartoSel ? cuartoSel.id : CASA;
   // PANEL-13b: «Música» va justo después de Casa (antes de los cuartos).
-  const tabs = [{ id: CASA, nombre: T.casa }, ...(musica ? [{ id: MUSICA, nombre: T.musica }] : []), ...modelo.cuartos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(escenas.length ? [{ id: ESCENAS, nombre: T.escenas }] : []), ...(camaras.length ? [{ id: CAMARAS, nombre: T.camaras }] : [])]
+  const tabs = [{ id: CASA, nombre: T.casa }, ...(musica ? [{ id: MUSICA, nombre: T.musica }] : []), ...modelo.cuartos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(camaras.length ? [{ id: CAMARAS, nombre: T.camaras }] : [])]
     .map((t) => `<button class="tab${t.id === pestana ? ' activa' : ''}" data-tab="${esc(t.id)}"${t.id === pestana ? ' aria-current="page"' : ''}>${esc(t.nombre)}</button>`)
     .join('');
   const espera = vista.espera || new Set();
@@ -3438,15 +3591,22 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     // PANEL-08: el chip de persianas abre el panel con todas las persianas de la casa; el de escenas, sus botones.
     const persianas = modelo.persianas || [];
     if (persianas.some((d) => fichaDe(d, estados, idioma).disponible)) chips.push(htmlChipPersianas(persianas, estados, idioma, abierto('persianas', CASA)));
-    if (escenas.length) chips.push(htmlChipEscenas(escenas, idioma, abierto('escenas', CASA)));
     const vacio = modelo.total === 0 ? `<div class="vacio vidrio"><h2>${esc(T.vacioTitulo)}</h2><p>${esc(T.vacioTexto)}</p></div>` : '';
     centro = `<div class="sobre">${esc(sobre)}</div><div class="titulo casa">${esc(saludo)}</div><div class="sub">${esc(modelo.total ? `${dia} · ${T.luces(luces)}` : dia)}</div>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}${vacio}`;
     const partes = [];
-    if (modelo.accesos.length) {
+    // PANEL-27: «Apagar luces» y «Apagar todo» (si hay qué apagar), luego las escenas sin cuarto y los accesos.
+    const hayLuces = todas.some((f) => f.tipo === 'luz');
+    const hayTodo = hayLuces || aires.length > 0 || ventiladores.length > 0 || (modelo.bocinas || []).length > 0 || (vista.apagarCortinas && persianas.length > 0);
+    const apagar = [];
+    if (hayLuces) apagar.push({ clave: '__apagar_luces__', html: htmlApagar('luces', objetivosApagado(modelo, estados, 'luces').length, idioma, vista.apagando === 'luces') });
+    if (hayTodo) apagar.push({ clave: '__apagar_todo__', html: htmlApagar('todo', objetivosApagado(modelo, estados, 'todo', !!vista.apagarCortinas).length, idioma, vista.apagando === 'todo') });
+    const conCuarto = new Set(modelo.cuartos.filter((c) => c.id !== OTROS).map((c) => c.id));
+    const escenasCasa = (modelo.gruposEscenas || []).filter((g) => !conCuarto.has(g.id)).flatMap((g) => g.escenas);
+    if (apagar.length || escenasCasa.length || modelo.accesos.length) {
       // PANEL-21: en el orden que eligió el dueño; con «Ordenar» si puede, y arrastrable si está ordenando.
       const ordC = vista.ordenando && vista.ordenando.fila === 'casa' ? vista.ordenando : null;
       const piezasC = ordenarPiezas(
-        modelo.accesos.map((d) => fichaDe(d, estados, idioma)).map((f) => ({ clave: f.entidad, html: htmlFicha(f, opc(f)) })),
+        [...apagar, ...[...escenasCasa, ...modelo.accesos].map((d) => fichaDe(d, estados, idioma)).map((f) => ({ clave: f.entidad, html: htmlFicha(f, opc(f)) }))],
         ordC ? ordC.claves : vista.orden && vista.orden.casa,
       );
       const fichas = piezasC.map((x) => (vista.puedeOrdenar ? marcarPieza(x.html, x.clave, !!ordC) : x.html)).join('');
@@ -3496,6 +3656,11 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
       if ((enL || enP) && !favs.has(d.entidad)) return;
       piezas.push({ clave: d.entidad, html: htmlFicha(fichas[i], { ...opc(fichas[i]), favorito: (enL || enP) && favs.has(d.entidad) }) });
     });
+    // PANEL-27: las escenas (y automatizaciones) de este cuarto, como tarjetas al final de la fila.
+    for (const d of ((modelo.gruposEscenas || []).find((g) => g.id === cuartoSel.id) || {}).escenas || []) {
+      const f = fichaDe(d, estados, idioma);
+      piezas.push({ clave: d.entidad, html: htmlFicha(f, opc(f)) });
+    }
     const ordR = vista.ordenando && vista.ordenando.fila === cuartoSel.id ? vista.ordenando : null;
     const html = ordenarPiezas(piezas, ordR ? ordR.claves : vista.orden && vista.orden[cuartoSel.id])
       .map((x) => (vista.puedeOrdenar ? marcarPieza(x.html, x.clave, !!ordR) : x.html))
@@ -4450,6 +4615,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         // PANEL-20: solo la tablet designada lleva el timbre.
         timbre: typeof cfg.timbre === 'string' && ID_TIMBRE.test(cfg.timbre.trim()) ? cfg.timbre.trim() : '',
         timbreCamara: typeof cfg.timbre_camara === 'string' ? cfg.timbre_camara.trim() : '',
+        // PANEL-27: «Apagar todo» cierra también las persianas solo si la tarjeta lo pide.
+        cortinas: cfg.cerrar_cortinas === true,
       };
       if (cfg.timbre != null && cfg.timbre !== '' && !this._cfg.timbre) console.warn('[vizions-panel] timbre no es un binary_sensor: no se vigila');
       if (this._timbreDe !== this._cfg.timbre) {
@@ -4898,6 +5065,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
               pestana: this._pestana,
               espera: new Set(this._espera.keys()),
               activada: this._activada?.entidad,
+              apagando: this._apagando && this._apagando.hasta > Date.now() ? this._apagando.cual : null,
+              apagarCortinas: this._cfg.cortinas === true,
               aviso: this._aviso,
               ventana: this._ventana,
               arrastre: this._arrastre,
@@ -5348,6 +5517,12 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       // PANEL-13: música (señal y mini modal de Casa, pestaña Música, pregunta de la TV, aviso con botón).
       if (this._clicMusica(ev)) return;
       // PANEL-08: «todas» (apagar/encender luces, abrir/cerrar persianas) de una tarjeta de grupo o del panel.
+      // PANEL-27: «Apagar luces» / «Apagar todo».
+      const apg = ev.target.closest('[data-apagar]');
+      if (apg) {
+        this._apagar(apg.dataset.apagar);
+        return;
+      }
       const todas = ev.target.closest('[data-todas]');
       if (todas) {
         if (!todas.disabled) this._todas(todas.dataset.todas, todas.dataset.cual, todas.dataset.grupoId);
@@ -5929,6 +6104,30 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       this._render();
     }
 
+    // PANEL-27: apaga lo que esté encendido (cual 'luces' o 'todo'): una llamada por servicio.
+    _apagar(cual) {
+      const h = this._hass;
+      if (!h || !this._modeloActual || (cual !== 'luces' && cual !== 'todo')) return;
+      const objetivos = objetivosApagado(this._modeloActual, h.states, cual, this._cfg.cortinas === true);
+      this._apagando = { cual, hasta: Date.now() + 1500 };
+      for (const { d } of objetivos) this._espera.set(d.entidad, { desde: h.states[d.entidad]?.last_updated, hasta: Date.now() + 5000 });
+      this._render();
+      setTimeout(() => this._render(), 1600);
+      if (objetivos.length) setTimeout(() => this._render(), 5200);
+      for (const o of agruparOrdenes(objetivos)) {
+        Promise.resolve(h.callService(o.dominio, o.servicio, o.datos)).catch((e) => {
+          console.warn('[vizions-panel] apagar', e);
+          this._aviso = TXT[idiomaDe(h)].errorOrden;
+          this._render();
+          clearTimeout(this._tAviso);
+          this._tAviso = setTimeout(() => {
+            this._aviso = '';
+            this._render();
+          }, 4000);
+        });
+      }
+    }
+
     // PANEL-08: «todas» de un grupo: una orden por servicio con todas las entidades que lo permiten.
     _todas(accion, cual, grupoId) {
       const h = this._hass;
@@ -6137,6 +6336,6 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
   console.info(`%c VIZIONS PANEL %c ${VERSION_PANEL} `, 'background:#111;color:#FFE2B0', 'background:#FFE2B0;color:#111');
 }
 
-return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIPOS_ORDEN_LAT, filaLateral, ordenEfectivo, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, fichaDe, ordenDe, TONOS, COLORES, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
+return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIPOS_ORDEN_LAT, filaLateral, ordenEfectivo, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, sinPosicion, fichaDe, ordenDe, TONOS, COLORES, swingDe, objetivosApagado, agruparOrdenes, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
 })();
 export const VIZIONS_PANEL = __vp_tarjeta;

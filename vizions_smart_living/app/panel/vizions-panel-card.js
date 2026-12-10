@@ -1,6 +1,6 @@
-// Vizions Panel 0.21.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.22.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 15b61a49ed917881881e907eb2384e53
+// Huella del contenido: 1299c91a4ff4170867cac686742c080f
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1075,10 +1075,23 @@ const { dispositivosEtiquetados } = __vp_descubrir;
 const { TIPOS, noDisponibleDe } = __vp_tipos;
 const { traducirNombre } = __vp_traducir;
 
-const VERSION_PANEL = '0.21.0';
+// VIZIONS-PANEL-28 (0.22.0, aprobado el 10 dic 2026): (1) toques rápidos en las luces: el panel recuerda lo que se
+//    pidió y lo pinta al instante (RETENER_MS), manda órdenes explícitas (nunca «alternar»), junta los toques de
+//    ESPERA_TOQUES_MS en una sola orden final y a los CORREGIR_MS repite la orden a la luz que no obedeció.
+//    (2) Renglón de cada luz del panel lateral: botón ancho Encender/Apagar; prendida, brillo con texto y abajo
+//    «Tono» y «Color», que despliegan su fila. (3) Etiqueta «Vizions Panel RGB»: en un cuarto con 2 o más, la
+//    tarjeta «Luces RGB» las mueve juntas (toque: prender/apagar; mantener: brillo, tono y color); no sale en
+//    el panel de Luces ni cuenta en «N de M».
+const VERSION_PANEL = '0.22.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
+// PANEL-28: luces que se mueven juntas en la tarjeta «Luces RGB» del cuarto.
+const ETIQUETA_RGB = 'Vizions Panel RGB';
+const RGB_PREFIJO = 'light.vizions_panel_rgb_';
+const ESPERA_TOQUES_MS = 600;
+const CORREGIR_MS = 3000;
+const RETENER_MS = 6000;
 const EVENTOS_REGISTRO = ['entity_registry_updated', 'device_registry_updated', 'area_registry_updated', 'label_registry_updated'];
 const OTROS = '__otros__';
 const ORDEN_TIPOS = ['luz', 'cortina', 'clima', 'ventilador', 'bocina', 'escena'];
@@ -1288,6 +1301,7 @@ const TXT = {
     brillo: 'Brillo', tono: 'Tono de blanco', tonos: { 2700: 'Cálido', 4000: 'Neutro', 6500: 'Frío' }, color: 'Color',
     colores: { ambar: 'Ámbar', coral: 'Coral', rosa: 'Rosa', violeta: 'Violeta', azul: 'Azul', turquesa: 'Turquesa' },
     apagar: 'Apagar', encender: 'Encender', listo: 'Listo', cerrar: 'Cerrar',
+    tono2: 'Tono', lucesRgb: 'Luces RGB', rgbDe: (on, n) => (on === 0 ? 'Apagadas' : `${on} de ${n}`), brilloPct: (n) => `Brillo ${n} %`, enColor: 'Color',
     modo: 'Modo', ventilador: 'Ventilador', swing: 'Swing', swingV: 'Vertical', swingH: 'Horizontal', ahorro: 'Ahorro de energía', se: 'SE · Súper eficiente', bajarTemp: 'Bajar temperatura', subirTemp: 'Subir temperatura', ahora: (t) => `ahora ${t}°`,
     temperatura: 'Temperatura', soltarAplicar: 'Suelta para aplicar',
     modos: { cool: 'Frío', heat: 'Calor', dry: 'Seco', fan_only: 'Ventilador', auto: 'Auto', heat_cool: 'Auto' },
@@ -1353,6 +1367,7 @@ const TXT = {
     brillo: 'Brightness', tono: 'White tone', tonos: { 2700: 'Warm', 4000: 'Neutral', 6500: 'Cool' }, color: 'Color',
     colores: { ambar: 'Amber', coral: 'Coral', rosa: 'Pink', violeta: 'Violet', azul: 'Blue', turquesa: 'Turquoise' },
     apagar: 'Turn off', encender: 'Turn on', listo: 'Done', cerrar: 'Close',
+    tono2: 'Tone', lucesRgb: 'RGB Lights', rgbDe: (on, n) => (on === 0 ? 'All off' : `${on} of ${n}`), brilloPct: (n) => `Brightness ${n} %`, enColor: 'Color',
     modo: 'Mode', ventilador: 'Fan', swing: 'Swing', swingV: 'Vertical', swingH: 'Horizontal', ahorro: 'Energy saving', se: 'SE · Super efficient', bajarTemp: 'Lower temperature', subirTemp: 'Raise temperature', ahora: (t) => `now ${t}°`,
     temperatura: 'Temperature', soltarAplicar: 'Release to apply',
     modos: { cool: 'Cool', heat: 'Heat', dry: 'Dry', fan_only: 'Fan', auto: 'Auto', heat_cool: 'Auto' },
@@ -1398,6 +1413,7 @@ const idiomaDe = (hass) => (String(hass?.locale?.language || hass?.language || '
 // ------------------------------------------------------------------ íconos (trazos 24×24)
 
 const ICONOS = {
+  paleta: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.8-9-7.8Z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01',
   light: 'M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2Z',
   switch: 'M12 22v-5 M9 8V2 M15 8V2 M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z',
   cortina: 'M3 3h18 M20 7H8 M20 11H8 M10 19h10 M8 15h12 M4 3v14 M4 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
@@ -1433,7 +1449,7 @@ const ICONOS = {
   agarre: 'M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01',
   izquierda: 'M15 6l-6 6 6 6', tv: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z M8 21h8 M12 17v4',
 };
-const iconoDe = (d) => (d.tipo === 'luz' ? ICONOS[d.entidad.startsWith('switch.') ? 'switch' : 'light'] : ICONOS[d.tipo] || ICONOS.escena);
+const iconoDe = (d) => (d.rgb ? ICONOS.paleta : d.tipo === 'luz' ? ICONOS[d.entidad.startsWith('switch.') ? 'switch' : 'light'] : ICONOS[d.tipo] || ICONOS.escena);
 
 // ------------------------------------------------------------------ utilidades
 
@@ -1794,7 +1810,7 @@ function rutinasEtiquetadas({ etiquetas = [], entidades = [], estados = [] }, no
 }
 
 // Registros de Home Assistant + estados → cuartos con sus dispositivos, y escenas.
-function armarModelo({ etiquetas = [], dispositivos = [], entidades = [], areas = [], estados = {}, etiqueta = ETIQUETA_PANEL, etiquetaInicio = ETIQUETA_INICIO, etiquetaFavorito = ETIQUETA_FAVORITO, idioma = 'es' }) {
+function armarModelo({ etiquetas = [], dispositivos = [], entidades = [], areas = [], estados = {}, etiqueta = ETIQUETA_PANEL, etiquetaInicio = ETIQUETA_INICIO, etiquetaFavorito = ETIQUETA_FAVORITO, etiquetaRgb = ETIQUETA_RGB, idioma = 'es' }) {
   const registro = { etiquetas, dispositivos, entidades, estados: Object.values(estados) };
   const ent = new Map(entidades.map((e) => [e.entity_id, e]));
   const apar = new Map(dispositivos.map((d) => [d.id, d]));
@@ -1867,9 +1883,28 @@ function armarModelo({ etiquetas = [], dispositivos = [], entidades = [], areas 
   const porNombre = (x, y) => nombreDe(x).localeCompare(nombreDe(y), loc);
   // PANEL-06: las bocinas no van en Accesos rápidos ni en la fila del cuarto: las maneja el chip de audio.
   const accesos = deInicio.filter((d) => d.tipo !== 'escena' && d.tipo !== 'bocina').sort((x, y) => ordenTipo(x) - ordenTipo(y) || porNombre(x, y));
+  // PANEL-28: las luces con la etiqueta RGB, por cuarto (2 o más hacen la tarjeta «Luces RGB»).
+  const rgbPorArea = new Map();
+  if (etiquetaRgb) {
+    for (const d of dispositivosEtiquetados(registro, etiquetaRgb).dispositivos) {
+      if (d.tipo !== 'luz' || !d.entidad.startsWith('light.')) continue;
+      const a = areaDe(d.entidad);
+      if (!a) continue;
+      if (!rgbPorArea.has(a)) rgbPorArea.set(a, new Set());
+      rgbPorArea.get(a).add(d.entidad);
+    }
+  }
+  const rgbDe = (id) => {
+    const s = rgbPorArea.get(id);
+    if (!s || s.size < 2 || !/^[a-z0-9_]+$/.test(id)) return null;
+    return { id: `rgb-${id}`, tipo: 'luz', entidad: `${RGB_PREFIJO}${id}`, nombre: { es: TXT.es.lucesRgb, en: TXT.en.lucesRgb }, rgb: [...s].sort() };
+  };
   const cuarto = (id, nombre, foto) => {
     const ds = porArea.get(id);
-    return { id, nombre, foto, dispositivos: ds.filter((d) => d.tipo !== 'bocina'), bocinas: ds.filter((d) => d.tipo === 'bocina').sort(porNombre) };
+    const c = { id, nombre, foto, dispositivos: ds.filter((d) => d.tipo !== 'bocina'), bocinas: ds.filter((d) => d.tipo === 'bocina').sort(porNombre) };
+    const rgb = id === OTROS ? null : rgbDe(id);
+    if (rgb) c.rgb = rgb;
+    return c;
   };
   // PANEL-13: los cuartos en el orden en que Home Assistant da las áreas (el que se acomoda en Ajustes → Áreas).
   const cuartos = areas.filter((a) => porArea.has(a.area_id)).map((a) => cuarto(a.area_id, idioma === 'en' ? traducirNombre(a.name) || a.name : a.name, urlSegura(a.picture)));
@@ -1904,6 +1939,111 @@ function armarModelo({ etiquetas = [], dispositivos = [], entidades = [], areas 
   const entrada = bocinasMA.map((d) => ent.get(d.entidad)?.config_entry_id).find((x) => typeof x === 'string' && x) || null;
   const musica = bocinasMA.length ? { bocinas: bocinasMA, entrada, areas: Object.fromEntries(bocinasMA.map((d) => [d.entidad, areaDe(d.entidad)])) } : null;
   return { cuartos, escenas, gruposEscenas, accesos, bocinas, aires, persianas, ventiladores, favoritos, camaras, musica, total };
+}
+
+// PANEL-28: las luces que una entidad mueve de verdad (un grupo de luces de HA → sus miembros `light.`).
+function miembrosLuz(entidad, estados) {
+  const ids = estados[entidad]?.attributes?.entity_id;
+  if (!Array.isArray(ids)) return [entidad];
+  const m = ids.filter((x) => typeof x === 'string' && x.startsWith('light.') && x !== entidad);
+  return m.length ? m : [entidad];
+}
+
+const vivaLuz = (e) => !!e && !['unavailable', 'unknown'].includes(e.state);
+
+// PANEL-28: el tono más cercano (2700/4000/6500) de una luz prendida en modo temperatura, o null.
+function tonoCerca(a) {
+  if (!a || a.color_mode !== 'color_temp') return null;
+  const k = num(a.color_temp_kelvin);
+  return k === null ? null : TONOS.reduce((x, y) => (Math.abs(y - k) < Math.abs(x - k) ? y : x));
+}
+
+// PANEL-28: lo que se pidió encima de lo que HA dice. pedidos: entidad → { on, hasta }. Solo luces vivas;
+// un pedido vencido no cuenta. Apagada pedida: sin brillo ni color.
+function estadosConPedidos(estados, pedidos, ahora = Date.now()) {
+  if (!pedidos || !pedidos.size) return estados;
+  let fuera = null;
+  for (const [ent, p] of pedidos) {
+    const e = estados[ent];
+    if (!p || p.hasta <= ahora || !vivaLuz(e) || !/^(light|switch)\./.test(ent)) continue;
+    const quiere = p.on ? 'on' : 'off';
+    if (e.state === quiere) continue;
+    if (!fuera) fuera = { ...estados };
+    const a = { ...(e.attributes || {}) };
+    if (!p.on) for (const k of ['brightness', 'color_mode', 'color_temp_kelvin', 'rgb_color', 'hs_color', 'xy_color']) a[k] = null;
+    fuera[ent] = { ...e, state: quiere, attributes: a };
+  }
+  return fuera || estados;
+}
+
+// PANEL-28: el estado de la tarjeta «Luces RGB»: prendida si alguna lo está; brillo, tono y color de la primera
+// prendida; los modos de color que da alguna.
+function estadoRgb(d, estados) {
+  const ls = d.rgb.map((x) => estados[x]).filter(vivaLuz);
+  if (!ls.length) return { entity_id: d.entidad, state: 'unavailable', attributes: {} };
+  const on = ls.filter((e) => e.state === 'on');
+  const modos = [...new Set(ls.flatMap((e) => (Array.isArray(e.attributes?.supported_color_modes) ? e.attributes.supported_color_modes : [])))];
+  const p = on[0]?.attributes || {};
+  const mins = ls.map((e) => num(e.attributes?.min_color_temp_kelvin)).filter((x) => x !== null);
+  const maxs = ls.map((e) => num(e.attributes?.max_color_temp_kelvin)).filter((x) => x !== null);
+  const a = { friendly_name: d.nombre?.es, supported_color_modes: modos.length ? modos : ['onoff'] };
+  if (mins.length) a.min_color_temp_kelvin = Math.min(...mins);
+  if (maxs.length) a.max_color_temp_kelvin = Math.max(...maxs);
+  if (on.length) for (const k of ['brightness', 'color_mode', 'color_temp_kelvin', 'rgb_color', 'hs_color']) if (p[k] !== undefined) a[k] = p[k];
+  return { entity_id: d.entidad, state: on.length ? 'on' : 'off', attributes: a, last_updated: ls.map((e) => e.last_updated || '').sort().pop() || '' };
+}
+
+// PANEL-28: lo que pinta el panel: los pedidos encima, y el estado de cada tarjeta «Luces RGB».
+function estadosVista(estados, pedidos, modelo, ahora = Date.now()) {
+  const v = estadosConPedidos(estados, pedidos, ahora);
+  const rgbs = ((modelo && modelo.cuartos) || []).map((c) => c.rgb).filter(Boolean);
+  if (!rgbs.length) return v;
+  const fuera = { ...v };
+  for (const d of rgbs) fuera[d.entidad] = estadoRgb(d, v);
+  return fuera;
+}
+
+// PANEL-28: lo que hay que repetir: cada luz pedida (o miembro de un grupo pedido) viva que no quedó como se pidió.
+// Una llamada por servicio (light/switch × turn_on/turn_off).
+function porCorregir(pedidos, estados) {
+  const por = new Map();
+  for (const [ent, p] of pedidos || []) {
+    for (const x of miembrosLuz(ent, estados)) {
+      const e = estados[x];
+      const dom = x.split('.')[0];
+      if ((dom !== 'light' && dom !== 'switch') || !vivaLuz(e) || (e.state === 'on') === !!p.on) continue;
+      const k = `${dom}.${p.on ? 'turn_on' : 'turn_off'}`;
+      if (!por.has(k)) por.set(k, new Set());
+      por.get(k).add(x);
+    }
+  }
+  return [...por.keys()].sort().map((k) => ({ dominio: k.split('.')[0], servicio: k.split('.')[1], datos: { entity_id: [...por.get(k)].sort() } }));
+}
+
+// PANEL-28: órdenes explícitas para prender/apagar unas luces (light o switch), una llamada por servicio.
+function ordenesLuces(entidades, on) {
+  const por = new Map();
+  for (const x of entidades) {
+    const dom = x.split('.')[0];
+    if (dom !== 'light' && dom !== 'switch') continue;
+    const k = `${dom}.${on ? 'turn_on' : 'turn_off'}`;
+    if (!por.has(k)) por.set(k, []);
+    if (!por.get(k).includes(x)) por.get(k).push(x);
+  }
+  return [...por.keys()].sort().map((k) => ({ dominio: k.split('.')[0], servicio: k.split('.')[1], datos: { entity_id: por.get(k) } }));
+}
+
+// PANEL-28: a qué luces de una «Luces RGB» va una orden (cada una solo si la soporta).
+function destinosRgb(d, estados, control) {
+  return d.rgb.filter((x) => {
+    const e = estados[x];
+    if (!vivaLuz(e)) return false;
+    const modos = Array.isArray(e.attributes?.supported_color_modes) ? e.attributes.supported_color_modes : [];
+    if (control === 'tono') return modos.includes('color_temp');
+    if (control === 'color') return modos.some((m) => MODOS_COLOR.includes(m));
+    if (control === 'brillo') return modos.some((m) => m !== 'onoff');
+    return true;
+  });
 }
 
 // Qué hace un toque sobre la ficha (o null si el aparato no lo permite).
@@ -2557,6 +2697,22 @@ button.clm-tx .clm-nom svg{flex:none;stroke:currentColor;opacity:0.7}
 .lz-tg i{position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:12px;background:#FFFFFF;transition:left .15s}
 .lz-tg.on{background:var(--vp-tinte)}
 .lz-tg.on i{left:28px}
+.lz-big{height:60px;border-radius:16px;border:2px solid #46585E;background:#2F3D42;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:12px;font-size:19px;font-weight:700;cursor:pointer;padding:0 16px;font-family:inherit}
+.lz-big svg{stroke:currentColor;stroke-width:2.2}
+.lz-big.on{background:var(--vp-tinte);border-color:var(--vp-tinte);color:#1A1A1A}
+.lz-big[disabled]{opacity:0.35;cursor:default}
+.lz-brt{position:absolute;left:14px;top:0;bottom:0;display:flex;align-items:center;font-size:13px;font-weight:600;color:#1A1A1A;pointer-events:none}
+.lz-brt.clara{color:#FFFFFF}
+.lz-dos{display:flex;gap:10px}
+.lz-mini{flex:1;height:52px;border-radius:16px;border:2px solid #46585E;background:#22303A;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;cursor:pointer;padding:0 10px;font-family:inherit}
+.lz-mini.abierto{border-color:#FFFFFF}
+.lz-sol,.lz-arco{width:22px;height:22px;border-radius:11px;flex:none}
+.lz-sol{background:linear-gradient(90deg,#FFC98A,#FFF1DC,#DCEBFF)}
+.lz-arco{background:conic-gradient(#FFC98A,#FF7A6B,#F28AC6,#A88BFF,#6FA8FF,#5FD3C4,#FFC98A)}
+.lz-fila{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lz-c{width:46px;height:46px;border-radius:23px;border:1px solid rgba(255,255,255,0.35);padding:0;cursor:pointer;flex:none}
+.lz-c.sel{box-shadow:0 0 0 3px #1A2428,0 0 0 6px #FFFFFF}
+.lz-tn{font-size:14px;color:#A9B8BC;margin-left:4px}
 .lz-tg[disabled],.lz-btn[disabled]{opacity:0.35;cursor:default}
 .lz-btns{display:flex;gap:8px;flex:none}
 .lz-btn{width:44px;height:44px;border-radius:22px;border:0;background:#1F2F33;color:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
@@ -3253,7 +3409,11 @@ function htmlRenglon(d, estados, idioma, vista, { favorito = false, lugar = '' }
   const clases = ['lz'];
   if (!f.disponible) clases.push('nodisp');
   else if (!f.on) clases.push('quieta');
-  const sub = [lugar, f.disponible ? f.sub : T.sinConexion].filter(Boolean).join(' · ');
+  // PANEL-28: abajo del nombre, el tono («44 % · Cálido») o «Color».
+  const aL = estados[d.entidad]?.attributes || {};
+  const tcL = d.tipo === 'luz' && f.on ? tonoCerca(aL) : null;
+  const extraL = tcL ? T.tonos[tcL] : d.tipo === 'luz' && f.on && MODOS_COLOR.includes(aL.color_mode) ? T.enColor : '';
+  const sub = [lugar, f.disponible ? f.sub : T.sinConexion, extraL].filter(Boolean).join(' · ');
   const estrella = favorito ? `<span class="lz-fav" aria-label="${esc(T.favorito)}">${svg(ICONOS.estrella, 13)}</span>` : '';
   let derecha = '';
   let abajo = '';
@@ -3262,13 +3422,31 @@ function htmlRenglon(d, estados, idioma, vista, { favorito = false, lugar = '' }
     const b = (control, icono, etiqueta) => `<button class="lz-btn" data-control="${control}" data-valor="" data-entidad="${ent}" aria-label="${esc(etiqueta)}"${caps.includes(control) ? '' : ' disabled'}>${svg(icono, 20)}</button>`;
     derecha = `<span class="lz-btns">${b('abrir', ICONOS.arriba, T.subir)}${b('detener', ICONOS.alto, T.detener)}${b('cerrar', ICONOS.abajo, T.bajar)}</span>`;
   } else {
+    // PANEL-28: botón ancho Encender/Apagar; prendida, el brillo y abajo «Tono» y «Color» (despliegan su fila).
     const puede = caps.includes(f.on ? 'apagar' : 'encender');
-    derecha = `<button class="lz-tg${f.on ? ' on' : ''}" role="switch" aria-checked="${f.on ? 'true' : 'false'}" data-control="onoff" data-valor="" data-entidad="${ent}" aria-label="${esc(f.nombre)}"${puede ? '' : ' disabled'}><i></i></button>`;
-    if (c && c.brillo) {
-      const arr = vista.arrastre && vista.arrastre.entidad === d.entidad && vista.arrastre.control === 'brillo' ? vista.arrastre : null;
-      const real = f.on ? num(f.estado?.brillo) : 0;
-      const v = arr ? Math.max(1, Math.min(100, Math.round(arr.valor))) : real ?? 0;
-      abajo = `<div class="desl lz-br"><i style="width:${v}%"></i><input type="range" min="1" max="100" step="1" value="${Math.max(1, v)}" data-control="brillo" data-entidad="${ent}" aria-label="${esc(T.brillo)}"></div>`;
+    abajo = `<button class="lz-big${f.on ? ' on' : ''}" role="switch" aria-checked="${f.on ? 'true' : 'false'}" data-control="onoff" data-valor="" data-entidad="${ent}" aria-label="${esc(`${f.on ? T.apagar : T.encender}: ${f.nombre}`)}"${puede ? '' : ' disabled'}>${svg(ICONOS.encendido, 22)}<span>${esc(f.on ? T.apagar : T.encender)}</span></button>`;
+    if (f.on && c) {
+      if (c.brillo) {
+        const arr = vista.arrastre && vista.arrastre.entidad === d.entidad && vista.arrastre.control === 'brillo' ? vista.arrastre : null;
+        const real = num(f.estado?.brillo);
+        const v = arr ? Math.max(1, Math.min(100, Math.round(arr.valor))) : real ?? 0;
+        abajo += `<div class="desl lz-br"><i style="width:${v}%"></i><span class="lz-brt${v < 30 ? ' clara' : ''}">${esc(T.brilloPct(v))}</span><input type="range" min="1" max="100" step="1" value="${Math.max(1, v)}" data-control="brillo" data-entidad="${ent}" aria-label="${esc(T.brillo)}"></div>`;
+      }
+      const fijo = num(aL.min_color_temp_kelvin) !== null && num(aL.min_color_temp_kelvin) === num(aL.max_color_temp_kelvin);
+      const conTono = !!c.tono && !fijo;
+      const conColor = !!c.color;
+      if (conTono || conColor) {
+        const ab = vista.lzAbierto && vista.lzAbierto.entidad === d.entidad ? vista.lzAbierto.que : null;
+        const b = (que, bola, texto) => `<button class="lz-mini${ab === que ? ' abierto' : ''}" data-lz-abrir="${que}" data-entidad="${ent}" aria-expanded="${ab === que ? 'true' : 'false'}"><i class="${bola}"></i><span>${esc(texto)}</span></button>`;
+        abajo += `<div class="lz-dos">${conTono ? b('tono', 'lz-sol', T.tono2) : ''}${conColor ? b('color', 'lz-arco', T.enColor) : ''}</div>`;
+        const bola = (control, valor, fondo, sel, etiqueta) => `<button class="lz-c${sel ? ' sel' : ''}" style="background:${fondo}" data-control="${control}" data-valor="${esc(valor)}" data-entidad="${ent}" aria-pressed="${sel ? 'true' : 'false'}" aria-label="${esc(etiqueta)}"></button>`;
+        if (ab === 'tono' && conTono) abajo += `<div class="lz-fila">${TONOS.map((k) => bola('tono', k, PUNTO_TONO[k], k === tcL, T.tonos[k])).join('')}<span class="lz-tn">${esc(TONOS.map((k) => T.tonos[k]).join(' · '))}</span></div>`;
+        if (ab === 'color' && conColor) {
+          const rgb = MODOS_COLOR.includes(aL.color_mode) && Array.isArray(aL.rgb_color) ? aL.rgb_color : null;
+          const sel = rgb ? COLORES.find(([, x]) => Math.abs(x[0] - rgb[0]) + Math.abs(x[1] - rgb[1]) + Math.abs(x[2] - rgb[2]) < 60)?.[0] : null;
+          abajo += `<div class="lz-fila">${COLORES.map(([id, x]) => bola('color', id, `rgb(${x.join(',')})`, id === sel, T.colores[id])).join('')}</div>`;
+        }
+      }
     }
   }
   return `<div class="${clases.join(' ')}" data-tarjeta="${ent}"><div class="lz-cab"><span class="lz-tx"><span class="lz-nom"><span>${esc(f.nombre)}</span>${estrella}</span><span class="lz-sub">${esc(sub)}</span></span>${derecha}</div>${abajo}</div>`;
@@ -3656,6 +3834,20 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
       if ((enL || enP) && !favs.has(d.entidad)) return;
       piezas.push({ clave: d.entidad, html: htmlFicha(fichas[i], { ...opc(fichas[i]), favorito: (enL || enP) && favs.has(d.entidad) }) });
     });
+    // PANEL-28: la tarjeta «Luces RGB», justo después de «Luces» (o al principio si no hay «Luces»).
+    if (cuartoSel.rgb) {
+      const f = fichaDe(cuartoSel.rgb, estados, idioma);
+      if (f.disponible) {
+        const vivas = cuartoSel.rgb.rgb.map((x) => estados[x]).filter(vivaLuz);
+        const on = vivas.filter((e) => e.state === 'on').length;
+        const aR = estados[cuartoSel.rgb.entidad]?.attributes || {};
+        const tc = on ? tonoCerca(aR) : null;
+        f.sub = T.rgbDe(on, vivas.length) + (tc ? ` · ${T.tonos[tc]}` : on && MODOS_COLOR.includes(aR.color_mode) ? ` · ${T.enColor}` : '');
+      }
+      f.pct = null;
+      const i = piezas.findIndex((p) => p.clave === 'grupo-luces');
+      piezas.splice(i + 1, 0, { clave: cuartoSel.rgb.entidad, html: htmlFicha(f, opc(f)) });
+    }
     // PANEL-27: las escenas (y automatizaciones) de este cuarto, como tarjetas al final de la fila.
     for (const d of ((modelo.gruposEscenas || []).find((g) => g.id === cuartoSel.id) || {}).escenas || []) {
       const f = fichaDe(d, estados, idioma);
@@ -3709,9 +3901,11 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
   }
   let ventana = '';
   if (vista.ventana) {
-    const cuarto = modelo.cuartos.find((c) => [...c.dispositivos, ...(c.bocinas || [])].some((x) => x.entidad === vista.ventana));
+    // PANEL-28: y la tarjeta «Luces RGB» de cada cuarto.
+    const deCuarto = (c) => [...c.dispositivos, ...(c.bocinas || []), ...(c.rgb ? [c.rgb] : [])];
+    const cuarto = modelo.cuartos.find((c) => deCuarto(c).some((x) => x.entidad === vista.ventana));
     const d = cuarto
-      ? [...cuarto.dispositivos, ...(cuarto.bocinas || [])].find((x) => x.entidad === vista.ventana)
+      ? deCuarto(cuarto).find((x) => x.entidad === vista.ventana)
       : modelo.accesos.find((x) => x.entidad === vista.ventana) || (modelo.bocinas || []).find((x) => x.entidad === vista.ventana) || (modelo.aires || []).find((x) => x.entidad === vista.ventana) || (modelo.persianas || []).find((x) => x.entidad === vista.ventana);
     if (d) ventana = htmlVentana(d, estados, idioma, vista, cuarto && cuarto.id !== OTROS ? cuarto.nombre : '');
   }
@@ -4415,6 +4609,15 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       this._reg = null;
       this._unsubs = [];
       this._espera = new Map();
+      // PANEL-28: lo pedido a las luces (entidad → { on, hasta }), la cola de toques por botón y el renglón abierto.
+      this._pedidos = new Map();
+      this._colaLuces = new Map();
+      this._tCorrige = null;
+      this._tRetener = null;
+      this._lzAbierto = null;
+      this._esperaToques = ESPERA_TOQUES_MS;
+      this._corregirMs = CORREGIR_MS;
+      this._retener = RETENER_MS;
       this._activada = null;
       this._aviso = '';
       this._html = '';
@@ -4607,6 +4810,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         etiqueta: typeof cfg.etiqueta === 'string' && cfg.etiqueta.trim() ? cfg.etiqueta.trim() : ETIQUETA_PANEL,
         etiquetaInicio: typeof cfg.etiqueta_inicio === 'string' && cfg.etiqueta_inicio.trim() ? cfg.etiqueta_inicio.trim() : ETIQUETA_INICIO,
         etiquetaFavorito: typeof cfg.etiqueta_favorito === 'string' && cfg.etiqueta_favorito.trim() ? cfg.etiqueta_favorito.trim() : ETIQUETA_FAVORITO,
+        etiquetaRgb: typeof cfg.etiqueta_rgb === 'string' && cfg.etiqueta_rgb.trim() ? cfg.etiqueta_rgb.trim() : ETIQUETA_RGB,
         marca: typeof cfg.marca === 'string' ? cfg.marca.trim() : '',
         fondo: urlSegura(cfg.fondo) || '',
         kiosko: cfg.kiosko === false ? false : true,
@@ -4722,6 +4926,10 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       clearTimeout(this._tBuscar);
       clearTimeout(this._tFoto);
       clearTimeout(this._tTimbre);
+      clearTimeout(this._tCorrige);
+      clearTimeout(this._tRetener);
+      for (const q of this._colaLuces.values()) clearTimeout(q.t);
+      this._colaLuces.clear();
       this._timbre = null;
       this._vigilada = null;
       this._quitarKiosko();
@@ -5009,7 +5217,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
 
     _modelo(idioma) {
       if (!this._reg || !this._hass) return { cuartos: [], escenas: [], total: 0 };
-      return armarModelo({ ...this._reg, estados: this._hass.states, etiqueta: this._cfg.etiqueta, etiquetaInicio: this._cfg.etiquetaInicio, etiquetaFavorito: this._cfg.etiquetaFavorito, idioma });
+      return armarModelo({ ...this._reg, estados: this._hass.states, etiqueta: this._cfg.etiqueta, etiquetaInicio: this._cfg.etiquetaInicio, etiquetaFavorito: this._cfg.etiquetaFavorito, etiquetaRgb: this._cfg.etiquetaRgb || ETIQUETA_RGB, idioma });
     }
 
     _render() {
@@ -5025,10 +5233,13 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         this._cuartoAplicado = true;
       }
       // Si lo de la ventana ya no está (le quitaron la etiqueta) o ya no se puede ajustar, se cierra.
+      // PANEL-28: los estados que se pintan (lo pedido encima y las tarjetas «Luces RGB»).
+      const estV = this._estadosVista();
       if (this._ventana) {
         const d = this._dispositivo(this._ventana);
-        if (!d || !controlesDe(d, this._hass.states)) this._ventana = null;
+        if (!d || !controlesDe(d, estV)) this._ventana = null;
       }
+      if (this._lzAbierto && !this._lateral) this._lzAbierto = null;
       if (this._arrastre && Date.now() > this._arrastre.hasta) this._arrastre = null;
       // PANEL-13: el volumen de música que el dedo dejó, la pestaña Música (carga la biblioteca la primera vez)
       // y el mini modal (se cierra solo si ya no hay nada sonando o se salió de Casa).
@@ -5056,14 +5267,15 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const html = this._reg
         ? dibujar({
             modelo: this._modeloActual,
-            estados: this._hass.states,
+            estados: estV,
             idioma,
             marca: this._cfg.marca || this._hass.config?.location_name || '',
             fondo: this._cfg.fondo || null,
             zona: this._hass.config?.time_zone || '',
             vista: {
               pestana: this._pestana,
-              espera: new Set(this._espera.keys()),
+              espera: new Set([...this._espera.keys()].filter((k) => !this._pedidos.has(k))),
+              lzAbierto: this._lzAbierto,
               activada: this._activada?.entidad,
               apagando: this._apagando && this._apagando.hasta > Date.now() ? this._apagando.cual : null,
               apagarCortinas: this._cfg.cortinas === true,
@@ -5346,12 +5558,21 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const m = this._modeloActual;
       if (!m) return null;
       // PANEL-18: y los ventiladores de Casa (uno con solo la etiqueta de inicio no está en ningún cuarto).
-      return [...m.escenas, ...m.accesos, ...(m.bocinas || []), ...(m.aires || []), ...m.cuartos.flatMap((c) => [...c.dispositivos, ...(c.bocinas || [])]), ...(m.ventiladores || [])].find((x) => x.entidad === entidad) || null;
+      // PANEL-28: y las tarjetas «Luces RGB».
+      return [...m.escenas, ...m.accesos, ...(m.bocinas || []), ...(m.aires || []), ...m.cuartos.flatMap((c) => [...c.dispositivos, ...(c.bocinas || []), ...(c.rgb ? [c.rgb] : [])]), ...(m.ventiladores || [])].find((x) => x.entidad === entidad) || null;
+    }
+
+    // PANEL-28: los estados que se pintan: lo pedido encima (los pedidos vencidos se tiran) y las «Luces RGB».
+    _estadosVista() {
+      if (!this._hass) return {};
+      const ahora = Date.now();
+      for (const [k, p] of this._pedidos) if (p.hasta <= ahora) this._pedidos.delete(k);
+      return estadosVista(this._hass.states, this._pedidos, this._modeloActual, ahora);
     }
 
     _abrirVentana(entidad) {
       const d = this._dispositivo(entidad);
-      if (!d || !this._hass || !controlesDe(d, this._hass.states)) return false;
+      if (!d || !this._hass || !controlesDe(d, this._estadosVista())) return false;
       this._ventana = entidad;
       this._arrastre = null;
       this._render();
@@ -5568,6 +5789,15 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const abrir = ev.target.closest('.lateral [data-abrir]') || (ev.target.closest('button, input') ? null : ev.target.closest('.lateral .clm.abre[data-clima]'));
       if (abrir) {
         this._abrirVentana(abrir.dataset.abrir || abrir.dataset.clima);
+        return;
+      }
+      // PANEL-28: «Tono» / «Color» del renglón de una luz: abre su fila (el mismo la cierra; una luz a la vez).
+      const lz = ev.target.closest('[data-lz-abrir]');
+      if (lz) {
+        const que = lz.dataset.lzAbrir;
+        const ent = lz.dataset.entidad;
+        this._lzAbierto = this._lzAbierto && this._lzAbierto.entidad === ent && this._lzAbierto.que === que ? null : { entidad: ent, que };
+        this._render();
         return;
       }
       const ctl = ev.target.closest('button[data-control]');
@@ -6081,7 +6311,21 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const h = this._hass;
       const d = entidad ? this._dispositivo(entidad) : null;
       if (!h || !d) return;
-      const orden = ordenControl(d, h.states, control, valor);
+      // PANEL-28: se decide con lo que se ve (lo pedido); prender/apagar una luz va por la cola de toques, y una
+      // orden a las «Luces RGB» va a las luces que la soportan.
+      const est = this._estadosVista();
+      if (control === 'onoff' && d.tipo === 'luz') {
+        const o = ordenControl(d, est, control, valor);
+        if (o) this._ordenLuces(d.entidad, d.rgb ? destinosRgb(d, est, 'onoff') : [d.entidad], o.servicio === 'turn_on');
+        return;
+      }
+      if (d.rgb) {
+        const o = ordenControl(d, est, control, valor);
+        const t = o ? destinosRgb(d, est, control) : [];
+        if (o && t.length) this._enviar(d, { ...o, datos: { ...o.datos, entity_id: t } });
+        return;
+      }
+      const orden = ordenControl(d, est, control, valor);
       // PANEL-18: una orden a la luz o al whoosh de un ventilador espera el cambio de esa entidad, no la del ventilador.
       const destino = typeof orden?.datos?.entity_id === 'string' && orden.datos.entity_id !== d.entidad ? { ...d, entidad: orden.datos.entity_id } : d;
       if (orden) this._enviar(destino, orden);
@@ -6100,6 +6344,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
 
     _cerrarLateral() {
       this._lateral = null;
+      this._lzAbierto = null;
       this._arrastre = null;
       this._render();
     }
@@ -6110,6 +6355,10 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       if (!h || !this._modeloActual || (cual !== 'luces' && cual !== 'todo')) return;
       const objetivos = objetivosApagado(this._modeloActual, h.states, cual, this._cfg.cortinas === true);
       this._apagando = { cual, hasta: Date.now() + 1500 };
+      // PANEL-28: con lo que dice HA (apagar es seguro repetirlo); las luces se pintan apagadas al instante y se
+      // corrigen a los 3 s si alguna no obedeció.
+      const luces = objetivos.filter(({ d }) => d.tipo === 'luz').map(({ d }) => d.entidad);
+      if (luces.length) this._pedir(luces, false);
       for (const { d } of objetivos) this._espera.set(d.entidad, { desde: h.states[d.entidad]?.last_updated, hasta: Date.now() + 5000 });
       this._render();
       setTimeout(() => this._render(), 1600);
@@ -6133,6 +6382,13 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const h = this._hass;
       const g = grupoLateral(this._modeloActual, { tipo: cual, grupo: grupoId });
       if (!h || !g) return;
+      // PANEL-28: luces: con lo que se ve, por la cola de toques (órdenes explícitas, corrección a los 3 s).
+      if (cual === 'luces' && (accion === 'apagar' || accion === 'encender')) {
+        const est = this._estadosVista();
+        const ents = g.lista.filter((d) => fichaDe(d, est, idiomaDe(h)).disponible && capsDe(d, est).includes(accion)).map((d) => d.entidad);
+        if (ents.length) this._ordenLuces(`todas:${grupoId}`, ents, accion === 'encender');
+        return;
+      }
       const porServicio = new Map();
       for (const d of g.lista) {
         const f = fichaDe(d, h.states, idiomaDe(h));
@@ -6293,10 +6549,77 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       if (!h || !this._modeloActual) return;
       const d = this._dispositivo(entidad);
       if (!d) return;
-      const f = fichaDe(d, h.states, idiomaDe(h));
+      const est = this._estadosVista();
+      const f = fichaDe(d, est, idiomaDe(h));
       if (!f.accion) return;
+      // PANEL-28: una luz (o las «Luces RGB») se prende/apaga por la cola de toques.
+      if (d.tipo === 'luz' && (f.accion === 'encender' || f.accion === 'apagar')) {
+        this._ordenLuces(d.entidad, d.rgb ? destinosRgb(d, est, 'onoff') : [d.entidad], f.accion === 'encender');
+        return;
+      }
       const orden = ordenDe(d, f.accion);
       if (orden) this._enviar(d, orden);
+    }
+
+    // PANEL-28: prender/apagar luces desde un botón (clave): se pinta al instante; la primera orden sale ya; los
+    // toques que siguen dentro de _esperaToques se juntan y al final sale una sola orden con el último estado.
+    _ordenLuces(clave, entidades, on) {
+      if (!this._hass || !entidades.length) return;
+      this._pedir(entidades, on);
+      const q = this._colaLuces.get(clave);
+      if (q) q.ultimo = { entidades, on };
+      else {
+        this._mandarLuces(entidades, on);
+        this._colaLuces.set(clave, { enviado: on, ultimo: null, t: setTimeout(() => this._finCola(clave), this._esperaToques) });
+      }
+      this._render();
+    }
+
+    _finCola(clave) {
+      const q = this._colaLuces.get(clave);
+      if (!q) return;
+      const u = q.ultimo;
+      q.ultimo = null;
+      if (u && u.on !== q.enviado) {
+        this._mandarLuces(u.entidades, u.on);
+        q.enviado = u.on;
+        q.t = setTimeout(() => this._finCola(clave), this._esperaToques);
+      } else this._colaLuces.delete(clave);
+    }
+
+    // PANEL-28: anota lo pedido (se pinta RETENER_MS) y deja lista la corrección a los CORREGIR_MS del último toque.
+    _pedir(entidades, on) {
+      const hasta = Date.now() + this._retener;
+      for (const e of entidades) this._pedidos.set(e, { on, hasta });
+      clearTimeout(this._tCorrige);
+      this._tCorrige = setTimeout(() => this._corregir(), this._corregirMs);
+      clearTimeout(this._tRetener);
+      this._tRetener = setTimeout(() => this._render(), this._retener + 50);
+    }
+
+    _corregir() {
+      const h = this._hass;
+      if (!h) return;
+      const ahora = Date.now();
+      const vivos = new Map([...this._pedidos].filter(([, p]) => p.hasta > ahora));
+      for (const o of porCorregir(vivos, h.states)) Promise.resolve(h.callService(o.dominio, o.servicio, o.datos)).catch((e) => console.warn('[vizions-panel] corregir', e));
+    }
+
+    _mandarLuces(entidades, on) {
+      const h = this._hass;
+      if (!h) return;
+      for (const o of ordenesLuces(entidades, on)) {
+        Promise.resolve(h.callService(o.dominio, o.servicio, o.datos)).catch((e) => {
+          console.warn('[vizions-panel] luces', e);
+          this._aviso = TXT[idiomaDe(h)].errorOrden;
+          this._render();
+          clearTimeout(this._tAviso);
+          this._tAviso = setTimeout(() => {
+            this._aviso = '';
+            this._render();
+          }, 4000);
+        });
+      }
     }
 
     async _enviar(d, orden) {
@@ -6336,6 +6659,6 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
   console.info(`%c VIZIONS PANEL %c ${VERSION_PANEL} `, 'background:#111;color:#FFE2B0', 'background:#FFE2B0;color:#111');
 }
 
-return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIPOS_ORDEN_LAT, filaLateral, ordenEfectivo, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, accionDeToque, sinPosicion, fichaDe, ordenDe, TONOS, COLORES, swingDe, objetivosApagado, agruparOrdenes, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
+return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, ETIQUETA_RGB, RGB_PREFIJO, ESPERA_TOQUES_MS, CORREGIR_MS, RETENER_MS, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIPOS_ORDEN_LAT, filaLateral, ordenEfectivo, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, miembrosLuz, tonoCerca, estadosConPedidos, estadoRgb, estadosVista, porCorregir, ordenesLuces, destinosRgb, accionDeToque, sinPosicion, fichaDe, ordenDe, TONOS, COLORES, swingDe, objetivosApagado, agruparOrdenes, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
 })();
 export const VIZIONS_PANEL = __vp_tarjeta;

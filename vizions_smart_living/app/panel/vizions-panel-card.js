@@ -1,6 +1,6 @@
-// Vizions Panel 0.25.1 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.26.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: fd08d981abb25988963482e1019998df
+// Huella del contenido: d04df07bedfeb510beaa9accbe4bc17f
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1099,7 +1099,13 @@ const { traducirNombre } = __vp_traducir;
 //    teclado sobre el dial). Funcionan también con el aire apagado, igual que el dial. Para todos los tableros.
 // VIZIONS-PANEL-31b (0.25.1): los íconos − / + de esos botones salían vacíos. svg() no trae color de trazo (cada
 //    botón se lo pone por CSS) y a .dial-paso le faltaba la regla; ahora el trazo es del color del texto del botón.
-const VERSION_PANEL = '0.25.1';
+// VIZIONS-PANEL-32 (0.26.0, aprobado el 15 dic 2026): con el aire en Auto el equipo decide solo y regresa a su
+//    temperatura, y parecía que la tarjeta no funcionaba. Ahora, si está en Auto y se mueve la temperatura (dial,
+//    − / + de la ventana, − / + del panel lateral, + de la tarjeta), primero se pasa a Frío y luego se fijan los grados.
+//    Son dos órdenes seguidas (set_hvac_mode y luego set_temperature): el hvac_mode dentro de set_temperature lo
+//    ignoran varias integraciones. Los demás modos no cambian; apagado solo deja lista la temperatura, como antes.
+//    Para todos los tableros; si el aire no tiene Frío, no se toca el modo.
+const VERSION_PANEL = '0.26.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -2370,6 +2376,11 @@ function ordenControl(d, estados, control, valor) {
     const n = Number(v);
     return Number.isFinite(n) && Math.round(n) === n && n >= min && n <= max ? n : null;
   };
+  // PANEL-32: en Auto, mover la temperatura primero lo pasa a Frío («antes» se manda y se espera antes de la orden).
+  const enFrio = (o) =>
+    o && d.tipo === 'clima' && e.state === 'auto' && Array.isArray(a.hvac_modes) && a.hvac_modes.includes('cool')
+      ? { ...o, antes: { dominio: 'climate', servicio: 'set_hvac_mode', datos: { hvac_mode: 'cool', entity_id: d.entidad } } }
+      : o;
   switch (control) {
     case 'onoff':
       if (d.tipo === 'luz') return de(e.state === 'on' ? 'apagar' : 'encender');
@@ -2398,14 +2409,14 @@ function ordenControl(d, estados, control, valor) {
       if (!c.temp || actual === null || !dir || !rg) return null;
       let g = dir > 0 ? Math.floor(actual + 1e-9) + 1 : Math.ceil(actual - 1e-9) - 1;
       g = Math.max(rg.min, Math.min(rg.max, g));
-      return g === actual ? null : de('temperatura', { grados: g });
+      return g === actual ? null : enFrio(de('temperatura', { grados: g }));
     }
     case 'grados': {
       // PANEL-16: el dial manda los grados exactos (enteros, dentro del rango del aire).
       const rg = rangoGrados(a);
       const g = typeof valor === 'number' ? valor : typeof valor === 'string' && /^-?\d{1,3}$/.test(valor) ? Number(valor) : NaN;
       if (!c.temp || !rg || !Number.isInteger(g) || g < rg.min || g > rg.max) return null;
-      return g === num(a.temperature) ? null : de('temperatura', { grados: g });
+      return g === num(a.temperature) ? null : enFrio(de('temperatura', { grados: g }));
     }
     case 'modo':
       return c.modos?.includes(valor) ? propio('climate', 'set_hvac_mode', { hvac_mode: valor }) : null;
@@ -6759,6 +6770,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       }, 5200);
       if (d.tipo === 'escena') setTimeout(() => this._render(), 3100);
       try {
+        // PANEL-32: una orden previa (p. ej. pasar a Frío antes de fijar grados) va primero y se espera.
+        if (orden.antes) await h.callService(orden.antes.dominio, orden.antes.servicio, orden.antes.datos);
         await h.callService(orden.dominio, orden.servicio, orden.datos);
       } catch (e) {
         console.warn('[vizions-panel] orden', e);

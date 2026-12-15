@@ -1,6 +1,6 @@
-// Vizions Panel 0.24.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.25.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 63431bb9ce48512b1a76039f735ac078
+// Huella del contenido: c09402f29323f4347fc72b3e22366aaa
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1093,7 +1093,11 @@ const { traducirNombre } = __vp_traducir;
 //    apagar ya no van en la fila: van a la derecha de los chips, un poco más chicas, en el hueco sobre la fila (si
 //    los chips no caben, se acomodan en más renglones; en pantalla angosta van debajo de los chips). Ahí no se
 //    ordenan con «Ordenar»: siempre luces, cuarto, casa. Casa no cambia. Sin la opción, todo como en 0.23.0.
-const VERSION_PANEL = '0.24.0';
+// VIZIONS-PANEL-31 (0.25.0, aprobado el 15 dic 2026, pedido de Kevin): en la ventana del aire, debajo del dial, dos
+//    botones grandes − / + que bajan o suben un grado. Los toques se suman (tres veces + = 3 grados), el número
+//    cambia al instante y la orden sale UNA vez, 700 ms después del último toque (lo mismo que las flechas del
+//    teclado sobre el dial). Funcionan también con el aire apagado, igual que el dial. Para todos los tableros.
+const VERSION_PANEL = '0.25.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -2575,6 +2579,10 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .dial-sub{font-size:14px;line-height:1.3;color:rgba(255,255,255,0.84);max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
 .dial-ext{display:flex;justify-content:space-between;width:66%;margin:-26px auto 0;font-size:13px;color:rgba(255,255,255,0.72)}
+.dial-pasos{display:flex;justify-content:center;gap:28px;margin:14px auto 4px}
+.dial-paso{width:64px;height:64px;border-radius:32px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.10);color:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dial-paso:active{background:rgba(255,255,255,0.22)}
+.dial-paso:disabled{opacity:0.35;cursor:default}
 .controles{display:flex;align-items:center;justify-content:center;gap:18px}
 .play{width:72px;height:72px;border-radius:36px;border:0;background:#FFFFFF;color:#111315;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .pie-hoja{display:flex;gap:12px}
@@ -3024,6 +3032,7 @@ button.mus-vacio{cursor:pointer;width:100%}
 :host([movil]) .hoja{top:auto;left:0;right:0;bottom:0;transform:none;width:auto;max-width:none;max-height:86%;padding:8px 18px calc(20px + var(--vp-abajo,0px));border-radius:24px 24px 0 0;gap:18px}
 :host([movil]) .tit-hoja{font-size:20px}
 :host([movil]) .dial{width:min(240px,100%)}
+:host([movil]) .dial-paso{width:58px;height:58px}
 :host([movil]) .titulo.mus{font-size:36px}
 :host([movil]) .ahora{justify-content:flex-start}
 :host([movil]) .pop{left:0;transform:none;width:calc(100vw - 32px)}
@@ -3253,6 +3262,8 @@ function htmlVentana(d, estados, idioma, vista, lugar) {
       const estado = est.encendido ? `${verbo} ${T.a} ${v}°` : T.apagado;
       const lineas = arrastrando ? [T.soltarAplicar] : [estado, num(est.actual) !== null ? T.ahora(grados(est.actual)) : ''];
       cuerpo += htmlDial({ valor: v, min: rg.min, max: rg.max, actual: est.actual, modo: e.state, encendido: !!est.encendido, lineas, etiqueta: T.temperatura, arrastrando });
+      // PANEL-31: − / + de grado en grado (se suman y la orden sale 700 ms después del último toque).
+      cuerpo += `<div class="dial-pasos"><button class="dial-paso" data-dial-paso="-1" aria-label="${esc(T.bajarTemp)}"${v <= rg.min ? ' disabled' : ''}>${svg(ICONOS.menos, 28)}</button><button class="dial-paso" data-dial-paso="1" aria-label="${esc(T.subirTemp)}"${v >= rg.max ? ' disabled' : ''}>${svg(ICONOS.mas, 28)}</button></div>`;
     }
     if (c.modos.length) cuerpo += bloque(T.modo, `<div class="seg">${c.modos.map((m) => opc('modo', m, esc(T.modos[m] || bonito(m)), { sel: e.state === m })).join('')}</div>`);
     if (c.vels.length) cuerpo += bloque(T.ventilador, `<div class="seg">${c.vels.map((m) => opc('vent', m, esc(T.vels[m] || bonito(m)), { sel: a.fan_mode === m })).join('')}</div>`);
@@ -5762,9 +5773,14 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       const svgDial = ev.target && ev.target.closest ? ev.target.closest('[data-dial]') : null;
       const dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key];
       if (!svgDial || !dir || this._dial) return;
+      if (this._dialPaso(dir)) ev.preventDefault();
+    }
+
+    // PANEL-31: un grado más (1) o menos (-1), con las flechas o con los botones − / + de la ventana.
+    _dialPaso(dir) {
+      if (this._dial || (dir !== 1 && dir !== -1)) return false;
       const ctx = this._dialCtx();
-      if (!ctx) return;
-      ev.preventDefault();
+      if (!ctx) return false;
       // Se suma a lo último que se movió (aunque HA aún no lo confirme); si no hay, se parte de lo que dice HA.
       const arr = this._arrastre && Date.now() <= this._arrastre.hasta && this._arrastre.control === 'grados' && this._arrastre.entidad === ctx.entidad ? this._arrastre : null;
       const v = Math.max(ctx.rg.min, Math.min(ctx.rg.max, (arr ? arr.valor : ctx.real) + dir));
@@ -5775,6 +5791,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         this._tDial = null;
         this._dialMandar(ctx.entidad, v);
       }, 700);
+      return true;
     }
 
     _presionar(ev) {
@@ -5891,6 +5908,12 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         const ent = lz.dataset.entidad;
         this._lzAbierto = this._lzAbierto && this._lzAbierto.entidad === ent && this._lzAbierto.que === que ? null : { entidad: ent, que };
         this._render();
+        return;
+      }
+      // PANEL-31: − / + del dial del aire.
+      const paso = ev.target.closest('button[data-dial-paso]');
+      if (paso) {
+        if (!paso.disabled) this._dialPaso(Number(paso.dataset.dialPaso));
         return;
       }
       const ctl = ev.target.closest('button[data-control]');

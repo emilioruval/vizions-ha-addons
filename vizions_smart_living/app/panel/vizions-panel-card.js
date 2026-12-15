@@ -1,6 +1,6 @@
-// Vizions Panel 0.25.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.25.1 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: c09402f29323f4347fc72b3e22366aaa
+// Huella del contenido: fd08d981abb25988963482e1019998df
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1097,7 +1097,9 @@ const { traducirNombre } = __vp_traducir;
 //    botones grandes − / + que bajan o suben un grado. Los toques se suman (tres veces + = 3 grados), el número
 //    cambia al instante y la orden sale UNA vez, 700 ms después del último toque (lo mismo que las flechas del
 //    teclado sobre el dial). Funcionan también con el aire apagado, igual que el dial. Para todos los tableros.
-const VERSION_PANEL = '0.25.0';
+// VIZIONS-PANEL-31b (0.25.1): los íconos − / + de esos botones salían vacíos. svg() no trae color de trazo (cada
+//    botón se lo pone por CSS) y a .dial-paso le faltaba la regla; ahora el trazo es del color del texto del botón.
+const VERSION_PANEL = '0.25.1';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -2581,6 +2583,7 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .dial-ext{display:flex;justify-content:space-between;width:66%;margin:-26px auto 0;font-size:13px;color:rgba(255,255,255,0.72)}
 .dial-pasos{display:flex;justify-content:center;gap:28px;margin:14px auto 4px}
 .dial-paso{width:64px;height:64px;border-radius:32px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.10);color:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dial-paso svg{stroke:currentColor;stroke-width:1.6}
 .dial-paso:active{background:rgba(255,255,255,0.22)}
 .dial-paso:disabled{opacity:0.35;cursor:default}
 .controles{display:flex;align-items:center;justify-content:center;gap:18px}

@@ -1,6 +1,6 @@
-// Vizions Panel 0.22.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.23.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 1299c91a4ff4170867cac686742c080f
+// Huella del contenido: 5f85957a9c181a96443c024de6512a8f
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1082,7 +1082,14 @@ const { traducirNombre } = __vp_traducir;
 //    «Tono» y «Color», que despliegan su fila. (3) Etiqueta «Vizions Panel RGB»: en un cuarto con 2 o más, la
 //    tarjeta «Luces RGB» las mueve juntas (toque: prender/apagar; mantener: brillo, tono y color); no sale en
 //    el panel de Luces ni cuenta en «N de M».
-const VERSION_PANEL = '0.22.0';
+// VIZIONS-PANEL-29 (0.23.0, aprobado el 14 dic 2026, pedido de Kevin): con «apagar_en_cuartos: true», al principio
+//    de la fila de cada cuarto, tres tarjetas (o, con una lista «[luces, cuarto, todo]», solo esas): apagar las luces de ESE cuarto, apagar todo ESE cuarto (luces, aires,
+//    ventiladores, pausa a sus bocinas, apaga sus TVs y, con «cerrar_cortinas: true», cierra sus persianas) y apagar
+//    toda la casa (el «Apagar todo» de Casa). «nombres_apagar: { luces, cuarto, todo }» les pone nombre propio (en
+//    Casa también); «nombre_casa» cambia el texto del chip de Casa; «ocultar_marca: true» deja vacío el texto de
+//    arriba a la izquierda; «apagar_en_casa: [luces, todo]» elige las de Casa ([] = ninguna). Sin esas opciones, todo
+//    queda como en 0.22.0.
+const VERSION_PANEL = '0.23.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -1293,7 +1300,7 @@ const TXT = {
     errorOrden: 'No se pudo enviar la orden. Intenta de nuevo.',
     cuartos: 'Cuartos', accesos: 'Accesos rápidos',
     // PANEL-27
-    apagarLuces: 'Apagar luces', apagarTodo: 'Apagar todo', lucesEncendidasN: (n) => (n === 1 ? '1 luz encendida' : `${n} luces encendidas`),
+    apagarLuces: 'Apagar luces', apagarTodo: 'Apagar todo', apagarCuarto: 'Apagar cuarto', lucesEncendidasN: (n) => (n === 1 ? '1 luz encendida' : `${n} luces encendidas`),
     lucesApagadas: 'Todas apagadas', cosasEncendidasN: (n) => (n === 1 ? '1 cosa encendida' : `${n} cosas encendidas`), todoApagado: 'Todo apagado',
     ordenar: 'Ordenar', ordenandoT: 'Ordenando', restablecer: 'Restablecer', errorGuardarOrden: 'No se pudo guardar el orden. Quedó el de antes.', arrastraOrden: 'Arrastra las fichas para ordenarlas', arrastraLat: 'Arrastra para ordenar', arrastraLatAria: 'Arrastra para ordenar esta lista',
     tocanPuerta: 'Tocan a la puerta', cierraSola: 'Se cierra sola en 60 s', timbreT: 'Timbre', sinCamaraTimbre: 'El timbre no tiene cámara',
@@ -1359,7 +1366,7 @@ const TXT = {
     errorOrden: 'The command could not be sent. Please try again.',
     cuartos: 'Rooms', accesos: 'Quick access',
     // PANEL-27
-    apagarLuces: 'Lights off', apagarTodo: 'All off', lucesEncendidasN: (n) => (n === 1 ? '1 light on' : `${n} lights on`),
+    apagarLuces: 'Lights off', apagarTodo: 'All off', apagarCuarto: 'Room off', lucesEncendidasN: (n) => (n === 1 ? '1 light on' : `${n} lights on`),
     lucesApagadas: 'All lights off', cosasEncendidasN: (n) => (n === 1 ? '1 thing on' : `${n} things on`), todoApagado: 'Everything off',
     ordenar: 'Reorder', ordenandoT: 'Reordering', restablecer: 'Reset', errorGuardarOrden: 'Could not save the order. The previous one is kept.', arrastraOrden: 'Drag the tiles to reorder them', arrastraLat: 'Drag to reorder', arrastraLatAria: 'Drag to reorder this list',
     tocanPuerta: 'Someone is at the door', cierraSola: 'Closes by itself in 60 s', timbreT: 'Doorbell', sinCamaraTimbre: 'The doorbell has no camera',
@@ -1431,6 +1438,8 @@ const ICONOS = {
   rejilla: 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z', completa: 'M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3',
   reducir: 'M8 3v3a2 2 0 0 1-2 2H3 M21 8h-3a2 2 0 0 1-2-2V3 M3 16h3a2 2 0 0 1 2 2v3 M16 21v-3a2 2 0 0 1 2-2h3',
   encendido: 'M12 2v10 M18.4 6.6a9 9 0 1 1-12.77.04',
+  // PANEL-29: «Apagar cuarto».
+  cama: 'M3 20v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7 M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4 M12 5v6 M3 17h18',
   estrella: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z',
   rayo: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
   ventilador: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M12 10c0-3 1-7 4-7s2 4-2 7 M14 12c3 0 7 1 7 4s-4 2-7-2 M12 14c0 3-1 7-4 7s-2-4 2-7 M10 12c-3 0-7-1-7-4s4-2 7 2',
@@ -1477,6 +1486,21 @@ function rangoGrados(a) {
   return max >= min ? { min, max } : null;
 }
 // Solo rutas propias de HA (/local/…, /api/image/serve/…) o http(s), sin comillas ni paréntesis.
+// PANEL-29: qué tarjetas de apagar salen. true = todas; false = ninguna; una lista = esas (en su orden de
+// siempre; lo que no se conoce, fuera); cualquier otra cosa = porDefecto.
+function listaApagar(x, validas, porDefecto) {
+  if (x === true) return validas.slice();
+  if (x === false) return [];
+  if (Array.isArray(x)) return validas.filter((v) => x.some((y) => typeof y === 'string' && y.trim().toLowerCase() === v));
+  return porDefecto;
+}
+// PANEL-29: «nombres_apagar: { luces, cuarto, todo }» → solo textos (hasta 40 letras); null si no hay ninguno.
+function nombresApagarDe(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const n = {};
+  for (const k of ['luces', 'cuarto', 'todo']) if (typeof x[k] === 'string' && x[k].trim()) n[k] = x[k].trim().slice(0, 40);
+  return Object.keys(n).length ? n : null;
+}
 const urlSegura = (u) => (typeof u === 'string' && /^(\/(?!\/)|https?:\/\/)[^"'()\\\s<>]*$/.test(u) ? u : null);
 
 // PANEL-05: al subir la imagen de un área, Home Assistant anota en el área la
@@ -2156,9 +2180,12 @@ function swingDe(a, horizontal = false) {
 // PANEL-27: lo que apagan «Apagar luces» (cual 'luces') y «Apagar todo» ('todo'): [{ d, orden }] de lo que está
 // encendido y se puede apagar, cada entidad una vez. «todo»: luces, aires, ventiladores, bocinas que suenan (pausa),
 // TVs encendidas (media_player con device_class tv: apagar) y, con cortinas = true, las persianas abiertas (cerrar).
+// PANEL-29: con `cuarto` (un cuarto del modelo), solo lo de ese cuarto: sus dispositivos y sus bocinas.
 const MP_APAGAR = 256;
-function objetivosApagado(modelo, estados, cual = 'todo', cortinas = false) {
+function objetivosApagado(modelo, estados, cual = 'todo', cortinas = false, cuarto = null) {
   if (!modelo || !estados || (cual !== 'luces' && cual !== 'todo')) return [];
+  const c = cuarto && typeof cuarto === 'object' ? cuarto : null;
+  const deCuarto = (tipo, deLaCasa) => (c ? (c.dispositivos || []).filter((d) => d.tipo === tipo) : deLaCasa || []);
   const vistos = new Set();
   const una = (d) => !!d && typeof d.entidad === 'string' && (vistos.has(d.entidad) ? false : (vistos.add(d.entidad), true));
   const salida = [];
@@ -2169,19 +2196,19 @@ function objetivosApagado(modelo, estados, cual = 'todo', cortinas = false) {
     const o = ordenDe(d, accion);
     if (o) salida.push({ d, orden: o });
   };
-  const casa = [...(modelo.cuartos || []).flatMap((c) => c.dispositivos || []), ...(modelo.accesos || [])];
+  const casa = c ? [...(c.dispositivos || [])] : [...(modelo.cuartos || []).flatMap((x) => x.dispositivos || []), ...(modelo.accesos || [])];
   for (const d of casa) if (d.tipo === 'luz' && una(d) && estado(d) === 'on') pon(d, 'apagar');
   if (cual === 'luces') return salida;
-  for (const d of modelo.aires || []) if (una(d) && estado(d) !== 'off') pon(d, 'apagar');
-  for (const d of modelo.ventiladores || []) if (una(d) && estado(d) === 'on') pon(d, 'apagar');
-  for (const d of modelo.bocinas || []) {
+  for (const d of deCuarto('clima', modelo.aires)) if (una(d) && estado(d) !== 'off') pon(d, 'apagar');
+  for (const d of deCuarto('ventilador', modelo.ventiladores)) if (una(d) && estado(d) === 'on') pon(d, 'apagar');
+  for (const d of (c ? c.bocinas : modelo.bocinas) || []) {
     if (!una(d) || !capsDe(d, estados).length) continue;
     const e = estados[d.entidad];
     if (e.attributes?.device_class === 'tv') {
       if (!['off', 'standby'].includes(e.state) && bit(e.attributes, MP_APAGAR)) salida.push({ d, orden: { dominio: 'media_player', servicio: 'turn_off', datos: { entity_id: d.entidad } } });
     } else if (e.state === 'playing') pon(d, 'pausar');
   }
-  if (cortinas) for (const d of modelo.persianas || []) if (una(d) && !['closed', 'closing'].includes(estado(d))) pon(d, 'cerrar');
+  if (cortinas) for (const d of deCuarto('cortina', modelo.persianas)) if (una(d) && !['closed', 'closing'].includes(estado(d))) pon(d, 'cerrar');
   return salida;
 }
 
@@ -2658,6 +2685,8 @@ button.clm-tx .clm-nom svg{flex:none;stroke:currentColor;opacity:0.7}
 .ficha.on .ic{color:var(--vp-tinte)}
 .ficha.apg-todo.on{--vp-tinte:#FF8A7A;background:rgba(120,34,28,0.55);border-color:rgba(255,138,122,0.6)}
 .ficha.apg-todo.on .est{color:#FFD9D3}
+.ficha.apg-cuarto.on{--vp-tinte:#FFC27A;background:rgba(120,72,20,0.55);border-color:rgba(255,194,122,0.6)}
+.ficha.apg-cuarto.on .est{color:#FFE7C7}
 .ficha.esc.on{--vp-tinte:#C9B6FF;background:rgba(70,52,130,0.6);border-color:rgba(201,182,255,0.7)}
 .grupo{flex:none;width:calc(clamp(150px,15vw,190px) * 2 + 14px);height:clamp(124px,12vw,150px);padding:16px 16px 14px;border-radius:22px;cursor:pointer;color:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:background-color .2s,border-color .2s}
 .g-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0}
@@ -3071,15 +3100,21 @@ function htmlFicha(f, { espera = false, activada = false, idioma = 'es', favorit
 }
 
 // PANEL-27: las tarjetas «Apagar luces» / «Apagar todo» de Casa (n = lo que apagaría ahora).
-function htmlApagar(cual, n, idioma, espera = false) {
+// PANEL-29: también «Apagar cuarto» (cual 'cuarto') y, con cuartoId, las de ese cuarto (data-cuarto); `nombres`
+// ({ luces, cuarto, todo }) les pone el nombre que eligió el dueño.
+function htmlApagar(cual, n, idioma, espera = false, nombres = null, cuartoId = '') {
   const T = TXT[idioma];
   const todo = cual === 'todo';
-  const clases = ['ficha', 'vidrio', 'apg', todo ? 'apg-todo' : 'apg-luces'];
+  const delCuarto = cual === 'cuarto';
+  const tipo = todo ? 'todo' : delCuarto ? 'cuarto' : 'luces';
+  const clases = ['ficha', 'vidrio', 'apg', `apg-${tipo}`];
   if (n) clases.push('on');
   if (espera) clases.push('espera');
-  const nom = todo ? T.apagarTodo : T.apagarLuces;
-  const est = todo ? (n ? T.cosasEncendidasN(n) : T.todoApagado) : n ? T.lucesEncendidasN(n) : T.lucesApagadas;
-  return `<button class="${clases.join(' ')}" data-apagar="${todo ? 'todo' : 'luces'}" aria-label="${esc(`${nom}: ${est}`)}"><span class="cab"><span class="nom">${esc(nom)}</span><span class="ic" aria-hidden="true">${svg(todo ? ICONOS.encendido : ICONOS.light, 30)}</span></span><span class="pie"><span class="est">${esc(est)}</span></span></button>`;
+  const nom = (nombres && nombres[tipo]) || (todo ? T.apagarTodo : delCuarto ? T.apagarCuarto : T.apagarLuces);
+  const est = todo || delCuarto ? (n ? T.cosasEncendidasN(n) : T.todoApagado) : n ? T.lucesEncendidasN(n) : T.lucesApagadas;
+  const ic = todo ? ICONOS.encendido : delCuarto ? ICONOS.cama : ICONOS.light;
+  const dc = cuartoId ? ` data-cuarto="${esc(cuartoId)}"` : '';
+  return `<button class="${clases.join(' ')}" data-apagar="${tipo}"${dc} aria-label="${esc(`${nom}: ${est}`)}"><span class="cab"><span class="nom">${esc(nom)}</span><span class="ic" aria-hidden="true">${svg(ic, 30)}</span></span><span class="pie"><span class="est">${esc(est)}</span></span></button>`;
 }
 
 function htmlEscena(f, { espera = false, activada = false, idioma = 'es' } = {}) {
@@ -3689,7 +3724,8 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
   const cuartoSel = enCamaras || enEscenas || enMusica ? null : modelo.cuartos.find((c) => c.id === vista.pestana);
   const pestana = enCamaras ? CAMARAS : enEscenas ? ESCENAS : enMusica ? MUSICA : cuartoSel ? cuartoSel.id : CASA;
   // PANEL-13b: «Música» va justo después de Casa (antes de los cuartos).
-  const tabs = [{ id: CASA, nombre: T.casa }, ...(musica ? [{ id: MUSICA, nombre: T.musica }] : []), ...modelo.cuartos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(camaras.length ? [{ id: CAMARAS, nombre: T.camaras }] : [])]
+  // PANEL-29: el chip de Casa con el nombre que eligió el dueño («nombre_casa»).
+  const tabs = [{ id: CASA, nombre: vista.nombreCasa || T.casa }, ...(musica ? [{ id: MUSICA, nombre: T.musica }] : []), ...modelo.cuartos.map((c) => ({ id: c.id, nombre: c.nombre })), ...(camaras.length ? [{ id: CAMARAS, nombre: T.camaras }] : [])]
     .map((t) => `<button class="tab${t.id === pestana ? ' activa' : ''}" data-tab="${esc(t.id)}"${t.id === pestana ? ' aria-current="page"' : ''}>${esc(t.nombre)}</button>`)
     .join('');
   const espera = vista.espera || new Set();
@@ -3776,8 +3812,10 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     const hayLuces = todas.some((f) => f.tipo === 'luz');
     const hayTodo = hayLuces || aires.length > 0 || ventiladores.length > 0 || (modelo.bocinas || []).length > 0 || (vista.apagarCortinas && persianas.length > 0);
     const apagar = [];
-    if (hayLuces) apagar.push({ clave: '__apagar_luces__', html: htmlApagar('luces', objetivosApagado(modelo, estados, 'luces').length, idioma, vista.apagando === 'luces') });
-    if (hayTodo) apagar.push({ clave: '__apagar_todo__', html: htmlApagar('todo', objetivosApagado(modelo, estados, 'todo', !!vista.apagarCortinas).length, idioma, vista.apagando === 'todo') });
+    // PANEL-29: «apagar_en_casa» elige cuáles salen (sin la opción, las dos).
+    const enCasa = Array.isArray(vista.apagarEnCasa) ? vista.apagarEnCasa : ['luces', 'todo'];
+    if (hayLuces && enCasa.includes('luces')) apagar.push({ clave: '__apagar_luces__', html: htmlApagar('luces', objetivosApagado(modelo, estados, 'luces').length, idioma, vista.apagando === 'luces', vista.nombresApagar) });
+    if (hayTodo && enCasa.includes('todo')) apagar.push({ clave: '__apagar_todo__', html: htmlApagar('todo', objetivosApagado(modelo, estados, 'todo', !!vista.apagarCortinas).length, idioma, vista.apagando === 'todo', vista.nombresApagar) });
     const conCuarto = new Set(modelo.cuartos.filter((c) => c.id !== OTROS).map((c) => c.id));
     const escenasCasa = (modelo.gruposEscenas || []).filter((g) => !conCuarto.has(g.id)).flatMap((g) => g.escenas);
     if (apagar.length || escenasCasa.length || modelo.accesos.length) {
@@ -3853,12 +3891,34 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
       const f = fichaDe(d, estados, idioma);
       piezas.push({ clave: d.entidad, html: htmlFicha(f, opc(f)) });
     }
+    // PANEL-29: con «apagar_en_cuartos», al principio de la fila: apagar las luces de este cuarto, apagar este cuarto y
+    // apagar toda la casa (cada una si hay qué apagar, con las mismas reglas que Casa).
+    const apagarC = [];
+    const enC = Array.isArray(vista.apagarEnCuartos) ? vista.apagarEnCuartos : vista.apagarEnCuartos === true ? ['luces', 'cuarto', 'todo'] : [];
+    if (enC.length) {
+      const ds = cuartoSel.dispositivos || [];
+      const conLuces = ds.some((d) => d.tipo === 'luz');
+      const conCuarto = conLuces || ds.some((d) => d.tipo === 'clima' || d.tipo === 'ventilador') || bocinas.length > 0 || (!!vista.apagarCortinas && ds.some((d) => d.tipo === 'cortina'));
+      const conCasa =
+        [...modelo.cuartos.flatMap((c) => c.dispositivos || []), ...(modelo.accesos || [])].some((d) => d.tipo === 'luz') ||
+        (modelo.aires || []).length > 0 ||
+        (modelo.ventiladores || []).length > 0 ||
+        (modelo.bocinas || []).length > 0 ||
+        (!!vista.apagarCortinas && (modelo.persianas || []).length > 0);
+      const id = cuartoSel.id;
+      if (conLuces && enC.includes('luces')) apagarC.push({ clave: '__apagar_luces__', html: htmlApagar('luces', objetivosApagado(modelo, estados, 'luces', false, cuartoSel).length, idioma, vista.apagando === `luces:${id}`, vista.nombresApagar, id) });
+      if (conCuarto && enC.includes('cuarto')) apagarC.push({ clave: '__apagar_cuarto__', html: htmlApagar('cuarto', objetivosApagado(modelo, estados, 'todo', !!vista.apagarCortinas, cuartoSel).length, idioma, vista.apagando === `cuarto:${id}`, vista.nombresApagar, id) });
+      if (conCasa && enC.includes('todo')) apagarC.push({ clave: '__apagar_todo__', html: htmlApagar('todo', objetivosApagado(modelo, estados, 'todo', !!vista.apagarCortinas).length, idioma, vista.apagando === 'todo', vista.nombresApagar) });
+    }
     const ordR = vista.ordenando && vista.ordenando.fila === cuartoSel.id ? vista.ordenando : null;
-    const html = ordenarPiezas(piezas, ordR ? ordR.claves : vista.orden && vista.orden[cuartoSel.id])
+    const clavesR = ordR ? ordR.claves : vista.orden && vista.orden[cuartoSel.id];
+    // Un orden guardado de antes no las conoce: van al principio (no al final).
+    const sinLugar = Array.isArray(clavesR) && clavesR.length ? apagarC.filter((p) => !clavesR.includes(p.clave)) : [];
+    const html = [...sinLugar, ...ordenarPiezas([...apagarC, ...piezas], clavesR).filter((p) => !sinLugar.includes(p))]
       .map((x) => (vista.puedeOrdenar ? marcarPieza(x.html, x.clave, !!ordR) : x.html))
       .join('');
-    const puntos = piezas.length + (pusoL ? 1 : 0) + (pusoP ? 1 : 0) > 6 ? '<div class="puntos der" aria-hidden="true"><span></span><span></span></div>' : '';
-    if (piezas.length) abajo = `<div class="abajo">${vista.puedeOrdenar ? barraOrden(cuartoSel.id, ordR ? cuartoSel.nombre : '', !!ordR, idioma) : ''}<div class="fila der${ordR ? ' ordenando' : ''}" data-fila="${esc(cuartoSel.id)}">${html}</div>${puntos}</div>`;
+    const puntos = apagarC.length + piezas.length + (pusoL ? 1 : 0) + (pusoP ? 1 : 0) > 6 ? '<div class="puntos der" aria-hidden="true"><span></span><span></span></div>' : '';
+    if (piezas.length || apagarC.length) abajo = `<div class="abajo">${vista.puedeOrdenar ? barraOrden(cuartoSel.id, ordR ? cuartoSel.nombre : '', !!ordR, idioma) : ''}<div class="fila der${ordR ? ' ordenando' : ''}" data-fila="${esc(cuartoSel.id)}">${html}</div>${puntos}</div>`;
   }
   // PANEL-13: el aviso del límite de Spotify trae un botón para unir a lo que suena.
   const aviso = vista.aviso ? (vista.avisoAccion === 'limite' ? `<div class="aviso con-accion" role="status"><span>${esc(vista.aviso)}</span><button data-unir-sonando="1">${esc(T.unirSonando)}</button><button data-poner-aqui="1">${esc(T.ponerAqui)}</button></div>` : `<div class="aviso" role="status">${esc(vista.aviso)}</div>`) : '';
@@ -4821,6 +4881,12 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         timbreCamara: typeof cfg.timbre_camara === 'string' ? cfg.timbre_camara.trim() : '',
         // PANEL-27: «Apagar todo» cierra también las persianas solo si la tarjeta lo pide.
         cortinas: cfg.cerrar_cortinas === true,
+        // PANEL-29: las tarjetas de apagar en cada cuarto, sus nombres, el nombre del chip de Casa y sin marca.
+        apagarEnCuartos: listaApagar(cfg.apagar_en_cuartos, ['luces', 'cuarto', 'todo'], []),
+        apagarEnCasa: listaApagar(cfg.apagar_en_casa, ['luces', 'todo'], ['luces', 'todo']),
+        nombresApagar: nombresApagarDe(cfg.nombres_apagar),
+        nombreCasa: typeof cfg.nombre_casa === 'string' ? cfg.nombre_casa.trim().slice(0, 40) : '',
+        ocultarMarca: cfg.ocultar_marca === true,
       };
       if (cfg.timbre != null && cfg.timbre !== '' && !this._cfg.timbre) console.warn('[vizions-panel] timbre no es un binary_sensor: no se vigila');
       if (this._timbreDe !== this._cfg.timbre) {
@@ -5269,7 +5335,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
             modelo: this._modeloActual,
             estados: estV,
             idioma,
-            marca: this._cfg.marca || this._hass.config?.location_name || '',
+            // PANEL-29: «ocultar_marca: true» deja vacío el texto de arriba a la izquierda.
+            marca: this._cfg.ocultarMarca ? '' : this._cfg.marca || this._hass.config?.location_name || '',
             fondo: this._cfg.fondo || null,
             zona: this._hass.config?.time_zone || '',
             vista: {
@@ -5279,6 +5346,10 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
               activada: this._activada?.entidad,
               apagando: this._apagando && this._apagando.hasta > Date.now() ? this._apagando.cual : null,
               apagarCortinas: this._cfg.cortinas === true,
+              apagarEnCuartos: this._cfg.apagarEnCuartos || [],
+              apagarEnCasa: this._cfg.apagarEnCasa || ['luces', 'todo'],
+              nombresApagar: this._cfg.nombresApagar || null,
+              nombreCasa: this._cfg.nombreCasa || '',
               aviso: this._aviso,
               ventana: this._ventana,
               arrastre: this._arrastre,
@@ -5741,7 +5812,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
       // PANEL-27: «Apagar luces» / «Apagar todo».
       const apg = ev.target.closest('[data-apagar]');
       if (apg) {
-        this._apagar(apg.dataset.apagar);
+        this._apagar(apg.dataset.apagar, apg.dataset.cuarto || '');
         return;
       }
       const todas = ev.target.closest('[data-todas]');
@@ -6350,11 +6421,15 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
     }
 
     // PANEL-27: apaga lo que esté encendido (cual 'luces' o 'todo'): una llamada por servicio.
-    _apagar(cual) {
+    // PANEL-29: 'cuarto' (todo lo de ese cuarto) y 'luces' con cuartoId (solo las luces de ese cuarto).
+    _apagar(cual, cuartoId = '') {
       const h = this._hass;
-      if (!h || !this._modeloActual || (cual !== 'luces' && cual !== 'todo')) return;
-      const objetivos = objetivosApagado(this._modeloActual, h.states, cual, this._cfg.cortinas === true);
-      this._apagando = { cual, hasta: Date.now() + 1500 };
+      if (!h || !this._modeloActual || !['luces', 'todo', 'cuarto'].includes(cual)) return;
+      const cuarto = cual !== 'todo' && cuartoId ? (this._modeloActual.cuartos || []).find((c) => c.id === cuartoId) || null : null;
+      // Sin el cuarto (ya no existe) no se apaga nada: nunca la casa entera por error.
+      if ((cual === 'cuarto' || cuartoId) && cual !== 'todo' && !cuarto) return;
+      const objetivos = objetivosApagado(this._modeloActual, h.states, cual === 'luces' ? 'luces' : 'todo', this._cfg.cortinas === true, cuarto);
+      this._apagando = { cual: cuarto ? `${cual}:${cuarto.id}` : cual, hasta: Date.now() + 1500 };
       // PANEL-28: con lo que dice HA (apagar es seguro repetirlo); las luces se pintan apagadas al instante y se
       // corrigen a los 3 s si alguna no obedeció.
       const luces = objetivos.filter(({ d }) => d.tipo === 'luz').map(({ d }) => d.entidad);
@@ -6659,6 +6734,6 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
   console.info(`%c VIZIONS PANEL %c ${VERSION_PANEL} `, 'background:#111;color:#FFE2B0', 'background:#FFE2B0;color:#111');
 }
 
-return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, ETIQUETA_RGB, RGB_PREFIJO, ESPERA_TOQUES_MS, CORREGIR_MS, RETENER_MS, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIPOS_ORDEN_LAT, filaLateral, ordenEfectivo, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, miembrosLuz, tonoCerca, estadosConPedidos, estadoRgb, estadosVista, porCorregir, ordenesLuces, destinosRgb, accionDeToque, sinPosicion, fichaDe, ordenDe, TONOS, COLORES, swingDe, objetivosApagado, agruparOrdenes, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
+return { VERSION_PANEL, ETIQUETA_PANEL, ETIQUETA_INICIO, ETIQUETA_FAVORITO, ETIQUETA_RGB, RGB_PREFIJO, ESPERA_TOQUES_MS, CORREGIR_MS, RETENER_MS, MAX_VIVO, SIN_FOTO_MS, ESPERA_FOTO_MS, quiereKiosko, SAL_CLAVE, DESBLOQUEO_MS, INTENTOS_CLAVE, ESPERA_CLAVE_MS, CLAVE_MIN, CLAVE_MAX, sha256Hex, hashClave, claveAdminValida, estadoCandado, textoRestante, errorClave, RELOJ_CANDADO, CANDADO, candadoAbierto, vencerCandado, esCasa, KIOSKO_ID, CSS_KIOSKO, raicesKiosko, idiomaDe, esc, gradosEnteros, rangoGrados, listaApagar, nombresApagarDe, urlSegura, capasFoto, camarasEtiquetadas, urlCamara, camaraConVideo, LLAVE_ORDEN, ordenValido, ordenarPiezas, moverA, marcarPieza, TIPOS_ORDEN_LAT, filaLateral, ordenEfectivo, TIMBRE_ABIERTO_MS, TIMBRE_FRESCO_MS, ID_TIMBRE, timbreToco, camaraDelTimbre, horaTimbre, sonarTimbre, pasosVentilador, TIPOS_PANEL, ventiladoresEtiquetados, rutinasEtiquetadas, armarModelo, miembrosLuz, tonoCerca, estadosConPedidos, estadoRgb, estadosVista, porCorregir, ordenesLuces, destinosRgb, accionDeToque, sinPosicion, fichaDe, ordenDe, TONOS, COLORES, swingDe, objetivosApagado, agruparOrdenes, capsDe, controlesDe, ordenControl, encabezadoCuarto, ANCHO_MOVIL, esMovil, CERRAR_DESLIZANDO, VOLVER_MS, cuartoDeParametro, normalizarBateria, DIAL, anguloDial, puntoDial, arcoDial, gradosDeDial, marcasDial, htmlDial, resumenAudio, resumenAires, resumenVentiladores, ordenPanelCamaras, dibujar, enPantallaCompleta, grupoLateral, grupoAudio, LIMITE_BIB, SECCIONES_BIB, volPct, gruposMusica, todasDelGrupo, volumenesDe, maestroVolumen, volumenesGrupo, ordenesVolumenGrupo, ordenesIgualarVolumen, ordenVolumen, estadoMusica, elegirSonando, grupoSeleccionado, senalMusica, portadaMusica, imagenBiblioteca, itemsBiblioteca, pedidoBiblioteca, ordenReproducir, ordenUnir, ordenSeparar, ordenMusica, esLimiteSpotify, ESPERA_SPOTIFY, gruposOtrosSonando, ordenDetener, ordenSilencioBocina, enTV, LLAVE_RECIENTES, MAX_RECIENTES, recientesValidos, agregarReciente, filtrarRecientes, colaVacia, arrancoMusica, ESPERA_ARRANQUE, bocinasDelGrupo, lineaGrupoSenal, POR_PAGINA_DET, MAX_COLA, TIPOS_DETALLE, partirTitulo, cancionesDe, ordenDesde, barajar, ordenAleatorio, cancionSonando, puedeAudioTV, ordenAudioTV, progresoMusica, tiempoMusica, etiquetaGrupo, htmlTimbre, htmlGrupoModal, morph };
 })();
 export const VIZIONS_PANEL = __vp_tarjeta;

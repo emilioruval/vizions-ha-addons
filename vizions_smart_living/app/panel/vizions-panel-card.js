@@ -1,6 +1,6 @@
-// Vizions Panel 0.23.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.24.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: 5f85957a9c181a96443c024de6512a8f
+// Huella del contenido: 63431bb9ce48512b1a76039f735ac078
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1089,7 +1089,11 @@ const { traducirNombre } = __vp_traducir;
 //    Casa también); «nombre_casa» cambia el texto del chip de Casa; «ocultar_marca: true» deja vacío el texto de
 //    arriba a la izquierda; «apagar_en_casa: [luces, todo]» elige las de Casa ([] = ninguna). Sin esas opciones, todo
 //    queda como en 0.22.0.
-const VERSION_PANEL = '0.23.0';
+// VIZIONS-PANEL-30 (0.24.0, aprobado el 14 dic 2026): con «apagar_arriba: true», en los cuartos las tarjetas de
+//    apagar ya no van en la fila: van a la derecha de los chips, un poco más chicas, en el hueco sobre la fila (si
+//    los chips no caben, se acomodan en más renglones; en pantalla angosta van debajo de los chips). Ahí no se
+//    ordenan con «Ordenar»: siempre luces, cuarto, casa. Casa no cambia. Sin la opción, todo como en 0.23.0.
+const VERSION_PANEL = '0.24.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -2687,6 +2691,14 @@ button.clm-tx .clm-nom svg{flex:none;stroke:currentColor;opacity:0.7}
 .ficha.apg-todo.on .est{color:#FFD9D3}
 .ficha.apg-cuarto.on{--vp-tinte:#FFC27A;background:rgba(120,72,20,0.55);border-color:rgba(255,194,122,0.6)}
 .ficha.apg-cuarto.on .est{color:#FFE7C7}
+.centro-pie{display:flex;align-items:flex-end;flex-wrap:wrap;gap:16px 24px}
+.centro-pie .chips{flex:1 1 320px;min-width:0}
+.apg-grupo{flex:none;margin-left:auto;display:flex;gap:12px}
+.apg-grupo .ficha{width:clamp(126px,11vw,142px);height:clamp(104px,9vw,116px);padding:13px 14px 12px;border-radius:20px}
+.apg-grupo .ficha .nom{font-size:15px;line-height:1.2}
+.apg-grupo .ficha .est{font-size:13px}
+.apg-grupo .ficha .ic svg{width:24px;height:24px}
+@media (orientation: portrait){.apg-grupo{margin-left:0}}
 .ficha.esc.on{--vp-tinte:#C9B6FF;background:rgba(70,52,130,0.6);border-color:rgba(201,182,255,0.7)}
 .grupo{flex:none;width:calc(clamp(150px,15vw,190px) * 2 + 14px);height:clamp(124px,12vw,150px);padding:16px 16px 14px;border-radius:22px;cursor:pointer;color:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:background-color .2s,border-color .2s}
 .g-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0}
@@ -2999,6 +3011,9 @@ button.mus-vacio{cursor:pointer;width:100%}
 :host([movil]) .fila{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:visible}
 :host([movil]) .ficha{width:auto;height:112px;padding:12px 12px 10px;border-radius:18px}
 :host([movil]) .ficha .nom{font-size:15px}
+:host([movil]) .apg-grupo{margin-left:0;width:100%}
+:host([movil]) .apg-grupo .ficha{flex:1 1 0;min-width:0}
+:host([movil]) .apg-grupo .ficha .nom{font-size:13px}
 :host([movil]) .fila .grupo{grid-column:1/-1;width:auto;height:116px;padding:12px 14px}
 :host([movil]) .fila.escenas .escena{min-width:0;height:60px;padding:0 12px}
 :host([movil]) .puntos{display:none}
@@ -3843,7 +3858,8 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     if (ventG.length) cs.push(htmlChipVentiladores(cuartoSel.id, ventG, estados, idioma, abierto('ventiladores', cuartoSel.id)));
     if (bocinas.length) cs.push(htmlChipAudio(cuartoSel.id, bocinas, estados, idioma, abierto('audio', cuartoSel.id)));
     const chip = cs.length ? `<div class="chips">${cs.join('')}</div>` : '';
-    centro = `<div class="sobre">${esc(enc.sobre)}</div><div class="titulo">${esc(cuartoSel.nombre)}</div><div class="sub">${esc(enc.sub)}</div>${chip}`;
+    const cabCuarto = `<div class="sobre">${esc(enc.sobre)}</div><div class="titulo">${esc(cuartoSel.nombre)}</div><div class="sub">${esc(enc.sub)}</div>`;
+    centro = `${cabCuarto}${chip}`;
     // PANEL-08: con 2 o más luces (o persianas), una tarjeta las junta; las favoritas salen también sueltas.
     const favs = modelo.favoritos || new Set();
     const lucesG = lucesDe(cuartoSel);
@@ -3910,15 +3926,18 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
       if (conCuarto && enC.includes('cuarto')) apagarC.push({ clave: '__apagar_cuarto__', html: htmlApagar('cuarto', objetivosApagado(modelo, estados, 'todo', !!vista.apagarCortinas, cuartoSel).length, idioma, vista.apagando === `cuarto:${id}`, vista.nombresApagar, id) });
       if (conCasa && enC.includes('todo')) apagarC.push({ clave: '__apagar_todo__', html: htmlApagar('todo', objetivosApagado(modelo, estados, 'todo', !!vista.apagarCortinas).length, idioma, vista.apagando === 'todo', vista.nombresApagar) });
     }
+    // PANEL-30: con «apagar_arriba», a la derecha de los chips (en su orden de siempre) y fuera de la fila.
+    const enFila = vista.apagarArriba === true ? [] : apagarC;
+    if (vista.apagarArriba === true && apagarC.length) centro = `${cabCuarto}<div class="centro-pie">${chip}<div class="apg-grupo">${apagarC.map((p) => p.html).join('')}</div></div>`;
     const ordR = vista.ordenando && vista.ordenando.fila === cuartoSel.id ? vista.ordenando : null;
     const clavesR = ordR ? ordR.claves : vista.orden && vista.orden[cuartoSel.id];
     // Un orden guardado de antes no las conoce: van al principio (no al final).
-    const sinLugar = Array.isArray(clavesR) && clavesR.length ? apagarC.filter((p) => !clavesR.includes(p.clave)) : [];
-    const html = [...sinLugar, ...ordenarPiezas([...apagarC, ...piezas], clavesR).filter((p) => !sinLugar.includes(p))]
+    const sinLugar = Array.isArray(clavesR) && clavesR.length ? enFila.filter((p) => !clavesR.includes(p.clave)) : [];
+    const html = [...sinLugar, ...ordenarPiezas([...enFila, ...piezas], clavesR).filter((p) => !sinLugar.includes(p))]
       .map((x) => (vista.puedeOrdenar ? marcarPieza(x.html, x.clave, !!ordR) : x.html))
       .join('');
-    const puntos = apagarC.length + piezas.length + (pusoL ? 1 : 0) + (pusoP ? 1 : 0) > 6 ? '<div class="puntos der" aria-hidden="true"><span></span><span></span></div>' : '';
-    if (piezas.length || apagarC.length) abajo = `<div class="abajo">${vista.puedeOrdenar ? barraOrden(cuartoSel.id, ordR ? cuartoSel.nombre : '', !!ordR, idioma) : ''}<div class="fila der${ordR ? ' ordenando' : ''}" data-fila="${esc(cuartoSel.id)}">${html}</div>${puntos}</div>`;
+    const puntos = enFila.length + piezas.length + (pusoL ? 1 : 0) + (pusoP ? 1 : 0) > 6 ? '<div class="puntos der" aria-hidden="true"><span></span><span></span></div>' : '';
+    if (piezas.length || enFila.length) abajo = `<div class="abajo">${vista.puedeOrdenar ? barraOrden(cuartoSel.id, ordR ? cuartoSel.nombre : '', !!ordR, idioma) : ''}<div class="fila der${ordR ? ' ordenando' : ''}" data-fila="${esc(cuartoSel.id)}">${html}</div>${puntos}</div>`;
   }
   // PANEL-13: el aviso del límite de Spotify trae un botón para unir a lo que suena.
   const aviso = vista.aviso ? (vista.avisoAccion === 'limite' ? `<div class="aviso con-accion" role="status"><span>${esc(vista.aviso)}</span><button data-unir-sonando="1">${esc(T.unirSonando)}</button><button data-poner-aqui="1">${esc(T.ponerAqui)}</button></div>` : `<div class="aviso" role="status">${esc(vista.aviso)}</div>`) : '';
@@ -4887,6 +4906,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         nombresApagar: nombresApagarDe(cfg.nombres_apagar),
         nombreCasa: typeof cfg.nombre_casa === 'string' ? cfg.nombre_casa.trim().slice(0, 40) : '',
         ocultarMarca: cfg.ocultar_marca === true,
+        // PANEL-30: en los cuartos, las de apagar junto a los chips.
+        apagarArriba: cfg.apagar_arriba === true,
       };
       if (cfg.timbre != null && cfg.timbre !== '' && !this._cfg.timbre) console.warn('[vizions-panel] timbre no es un binary_sensor: no se vigila');
       if (this._timbreDe !== this._cfg.timbre) {
@@ -5350,6 +5371,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
               apagarEnCasa: this._cfg.apagarEnCasa || ['luces', 'todo'],
               nombresApagar: this._cfg.nombresApagar || null,
               nombreCasa: this._cfg.nombreCasa || '',
+              apagarArriba: this._cfg.apagarArriba === true,
               aviso: this._aviso,
               ventana: this._ventana,
               arrastre: this._arrastre,

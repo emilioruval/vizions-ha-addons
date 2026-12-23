@@ -1,6 +1,6 @@
-// Vizions Panel 0.26.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.27.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: d04df07bedfeb510beaa9accbe4bc17f
+// Huella del contenido: e9106abf65db068b29aa88e432d286cb
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1105,7 +1105,13 @@ const { traducirNombre } = __vp_traducir;
 //    Son dos órdenes seguidas (set_hvac_mode y luego set_temperature): el hvac_mode dentro de set_temperature lo
 //    ignoran varias integraciones. Los demás modos no cambian; apagado solo deja lista la temperatura, como antes.
 //    Para todos los tableros; si el aire no tiene Frío, no se toca el modo.
-const VERSION_PANEL = '0.26.0';
+// VIZIONS-PANEL-33 (0.27.0, aprobado el 22 dic 2026, pedido de Peter): (1) los nombres de los cuartos de arriba se
+//    leen sobre cualquier foto: letra más gruesa y un poco más grande, barra oscura y el cuarto actual en blanco con
+//    letra negra; con menos espacio entre nombres para que la barra no crezca. Para todos los tableros. (2) Con
+//    «ocultar_chips: true», ni Casa ni los cuartos llevan chips: en cada cuarto, los aires y los ventiladores salen
+//    como tarjeta de la fila (con o sin «Vizions Panel Favorito») y la música tiene la suya, que abre el mismo panel
+//    lateral del chip. Sin la opción, los chips quedan como en 0.26.0.
+const VERSION_PANEL = '0.27.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -2505,8 +2511,9 @@ button:focus-visible{outline:2px solid rgba(255,255,255,0.75);outline-offset:2px
 .bat.baja{color:#F09595}
 .tabs{order:2;margin:0 auto;display:flex;gap:2px;padding:6px;border-radius:30px;overflow-x:auto;max-width:100%;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.fila::-webkit-scrollbar{display:none}
-.tab{flex:none;white-space:nowrap;height:44px;padding:0 16px;border-radius:22px;border:0;cursor:pointer;font-size:15px;font-weight:500;background:transparent;color:rgba(255,255,255,0.84)}
-.tab.activa{color:#FFFFFF;background:rgba(255,255,255,0.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.35)}
+.tab{flex:none;white-space:nowrap;height:44px;padding:0 12px;border-radius:22px;border:0;cursor:pointer;font-size:16px;font-weight:700;background:transparent;color:#FFFFFF}
+.tab.activa{color:#14181E;background:#FFFFFF}
+.tabs.vidrio{background:rgba(12,16,22,0.58);border-color:rgba(255,255,255,0.28)}
 .vidrio{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.20);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%)}
 .vidrio.on{background:rgba(255,255,255,0.28);border-color:rgba(255,255,255,0.42)}
 .centro{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
@@ -3398,6 +3405,13 @@ function htmlChipAudio(grupo, bocinas, estados, idioma, abierta) {
   return `<button class="chip vidrio audio${r.sonando ? '' : ' quieto'}" data-audio="${esc(grupo)}" aria-haspopup="dialog" aria-expanded="${abierta ? 'true' : 'false'}" aria-label="${esc(`${T.abrirAudio}: ${r.nombre} · ${r.estado}`)}">${svg(ICONOS.ecualizador, 18)}<span class="va">${esc(r.nombre)}</span><span class="et">${esc(r.estado)}</span>${svg(ICONOS.derecha, 16)}</button>`;
 }
 
+// PANEL-33: con «ocultar_chips», la música del cuarto como tarjeta de la fila.
+function htmlTarjetaAudio(grupo, bocinas, estados, idioma, abierta) {
+  const T = TXT[idioma];
+  const r = resumenAudio(bocinas, estados, idioma);
+  return `<button class="ficha vidrio${r.sonando ? ' on' : ''}" data-audio="${esc(grupo)}" aria-haspopup="dialog" aria-expanded="${abierta ? 'true' : 'false'}" aria-label="${esc(`${T.abrirAudio}: ${r.nombre} · ${r.estado}`)}"><span class="cab"><span class="nom">${esc(r.nombre)}</span><span class="ic" aria-hidden="true">${svg(ICONOS.bocina, 30)}</span></span><span class="pie"><span class="est">${esc(r.estado)}</span></span></button>`;
+}
+
 // Una tarjeta de bocina del panel lateral. `vista.arrastre` = el volumen que el dedo está moviendo.
 function htmlBocina(d, estados, idioma, vista) {
   const T = TXT[idioma];
@@ -3846,7 +3860,7 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     const persianas = modelo.persianas || [];
     if (persianas.some((d) => fichaDe(d, estados, idioma).disponible)) chips.push(htmlChipPersianas(persianas, estados, idioma, abierto('persianas', CASA)));
     const vacio = modelo.total === 0 ? `<div class="vacio vidrio"><h2>${esc(T.vacioTitulo)}</h2><p>${esc(T.vacioTexto)}</p></div>` : '';
-    centro = `<div class="sobre">${esc(sobre)}</div><div class="titulo casa">${esc(saludo)}</div><div class="sub">${esc(modelo.total ? `${dia} · ${T.luces(luces)}` : dia)}</div>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}${vacio}`;
+    centro = `<div class="sobre">${esc(sobre)}</div><div class="titulo casa">${esc(saludo)}</div><div class="sub">${esc(modelo.total ? `${dia} · ${T.luces(luces)}` : dia)}</div>${chips.length && !vista.ocultarChips ? `<div class="chips">${chips.join('')}</div>` : ''}${vacio}`;
     const partes = [];
     // PANEL-27: «Apagar luces» y «Apagar todo» (si hay qué apagar), luego las escenas sin cuarto y los accesos.
     const hayLuces = todas.some((f) => f.tipo === 'luz');
@@ -3882,7 +3896,7 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
     const ventG = ventiladoresDe(cuartoSel);
     if (ventG.length) cs.push(htmlChipVentiladores(cuartoSel.id, ventG, estados, idioma, abierto('ventiladores', cuartoSel.id)));
     if (bocinas.length) cs.push(htmlChipAudio(cuartoSel.id, bocinas, estados, idioma, abierto('audio', cuartoSel.id)));
-    const chip = cs.length ? `<div class="chips">${cs.join('')}</div>` : '';
+    const chip = cs.length && !vista.ocultarChips ? `<div class="chips">${cs.join('')}</div>` : '';
     const cabCuarto = `<div class="sobre">${esc(enc.sobre)}</div><div class="titulo">${esc(cuartoSel.nombre)}</div><div class="sub">${esc(enc.sub)}</div>`;
     centro = `${cabCuarto}${chip}`;
     // PANEL-08: con 2 o más luces (o persianas), una tarjeta las junta; las favoritas salen también sueltas.
@@ -3898,7 +3912,7 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
       // PANEL-22: los aires y los ventiladores viven en su chip (sin tarjeta «Ventiladores»). PANEL-24: los que tienen la
       // etiqueta de favoritos salen también como tarjeta propia en la fila del cuarto (sin estrella: no salen de un grupo).
       const enChip = d.tipo === 'clima' || d.tipo === 'ventilador';
-      if (enChip && !favs.has(d.entidad)) return;
+      if (enChip && !favs.has(d.entidad) && !vista.ocultarChips) return;
       const enL = juntaL && lucesG.includes(d);
       const enP = juntaP && persG.includes(d);
       // PANEL-21: cada pieza con su clave (la entidad, o «grupo-luces» / «grupo-persianas»).
@@ -3927,6 +3941,8 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
       const i = piezas.findIndex((p) => p.clave === 'grupo-luces');
       piezas.splice(i + 1, 0, { clave: cuartoSel.rgb.entidad, html: htmlFicha(f, opc(f)) });
     }
+    // PANEL-33: sin chips, la música del cuarto se abre desde su propia tarjeta (el mismo panel lateral del chip).
+    if (vista.ocultarChips && bocinas.length) piezas.push({ clave: 'grupo-audio', html: htmlTarjetaAudio(cuartoSel.id, bocinas, estados, idioma, abierto('audio', cuartoSel.id)) });
     // PANEL-27: las escenas (y automatizaciones) de este cuarto, como tarjetas al final de la fila.
     for (const d of ((modelo.gruposEscenas || []).find((g) => g.id === cuartoSel.id) || {}).escenas || []) {
       const f = fichaDe(d, estados, idioma);
@@ -4933,6 +4949,8 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
         ocultarMarca: cfg.ocultar_marca === true,
         // PANEL-30: en los cuartos, las de apagar junto a los chips.
         apagarArriba: cfg.apagar_arriba === true,
+        // PANEL-33: sin chips (los aires, los ventiladores y la música del cuarto quedan como tarjetas de la fila).
+        ocultarChips: cfg.ocultar_chips === true,
       };
       if (cfg.timbre != null && cfg.timbre !== '' && !this._cfg.timbre) console.warn('[vizions-panel] timbre no es un binary_sensor: no se vigila');
       if (this._timbreDe !== this._cfg.timbre) {
@@ -5397,6 +5415,7 @@ if (typeof HTMLElement !== 'undefined' && typeof customElements !== 'undefined' 
               nombresApagar: this._cfg.nombresApagar || null,
               nombreCasa: this._cfg.nombreCasa || '',
               apagarArriba: this._cfg.apagarArriba === true,
+              ocultarChips: this._cfg.ocultarChips === true,
               aviso: this._aviso,
               ventana: this._ventana,
               arrastre: this._arrastre,

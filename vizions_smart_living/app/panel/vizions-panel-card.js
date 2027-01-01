@@ -1,6 +1,6 @@
-// Vizions Panel 0.27.0 — tarjeta de Home Assistant (Vizions Smart Living).
+// Vizions Panel 0.28.0 — tarjeta de Home Assistant (Vizions Smart Living).
 // Archivo ARMADO por scripts/panel-construir.mjs: no se edita a mano.
-// Huella del contenido: e9106abf65db068b29aa88e432d286cb
+// Huella del contenido: 17b5fc2fe30876225d519cbce1770c16
 // ---- src/tipos.mjs
 const __vp_tipos = (() => {
 // Lista blanca de Smart Living: qué puede hacer cada tipo de dispositivo.
@@ -1111,7 +1111,12 @@ const { traducirNombre } = __vp_traducir;
 //    «ocultar_chips: true», ni Casa ni los cuartos llevan chips: en cada cuarto, los aires y los ventiladores salen
 //    como tarjeta de la fila (con o sin «Vizions Panel Favorito») y la música tiene la suya, que abre el mismo panel
 //    lateral del chip. Sin la opción, los chips quedan como en 0.26.0.
-const VERSION_PANEL = '0.27.0';
+// VIZIONS-PANEL-34 (0.28.0, aprobado el 31 dic 2026): volumen de cada bocina más a la mano. (1) En celular,
+//    «Volumen por bocina» parecía un título: ahora es un botón con borde, ícono de controles y flecha; abierto se
+//    pinta del color de las barras y la flecha se voltea. En tablet no sale (ahí las barras siempre se ven).
+//    (2) «Sonando en el grupo» trae la barra de volumen de cada bocina con su porcentaje (la misma orden que la barra
+//    de la tarjeta Bocinas: solo mueve esa bocina). Silenciar queda como ícono junto a la barra; Desagrupar, igual.
+const VERSION_PANEL = '0.28.0';
 const ETIQUETA_PANEL = 'Vizions Panel';
 const ETIQUETA_INICIO = 'Vizions Panel Inicio';
 const ETIQUETA_FAVORITO = 'Vizions Panel Favorito';
@@ -1476,6 +1481,7 @@ const ICONOS = {
   whoosh: 'M3 8h10a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M3 16h7', flechaAbajo: 'M12 5v14 M6 13l6 6 6-6', flechaArriba: 'M12 19V5 M6 11l6-6 6 6',
   swingV: 'M12 4v16 M8 8l4-4 4 4 M8 16l4 4 4-4', ahorro: 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12', swingH: 'M4 12h16 M8 8l-4 4 4 4 M16 8l4 4-4 4',
   desagrupar: 'M9 12h11 M16 8l4 4-4 4 M4 5v14',
+  controles: 'M4 7h9 M19 7h1 M4 17h1 M11 17h9 M13 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   timbre: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2 M10 21h4',
   agarre: 'M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01',
   izquierda: 'M15 6l-6 6 6 6', tv: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z M8 21h8 M12 17v4',
@@ -2834,14 +2840,19 @@ button.clm-tx .clm-nom svg{flex:none;stroke:currentColor;opacity:0.7}
 .mus-chipg{flex:none}
 .mus-vd{margin-left:auto}
 .gm-lista{display:flex;flex-direction:column}
-.gm-fila{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,0.14)}
-.gm-fila:first-child{border-top:0}
+.gm-fila{display:flex;flex-direction:column;gap:12px;padding:16px 0;border-top:1px solid rgba(255,255,255,0.14)}
+.gm-cab,.gm-vol{display:flex;align-items:center;gap:12px}
+.gm-fila:first-child{border-top:0;padding-top:4px}
 .gm-tx{flex:1;min-width:0}
 .gm-nom{font-size:16px;font-weight:600}
 .gm-est{font-size:13px;color:rgba(255,255,255,0.72);margin-top:2px}
-.gm-btn{height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#FFFFFF;font:500 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.gm-btn.on{background:rgba(255,226,176,0.18);border-color:rgba(255,226,176,0.45)}
+.gm-btn{flex:none;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#FFFFFF;font:500 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .gm-btn svg{stroke:currentColor}
+.gm-vol .mus-mute{width:46px;height:46px;border-radius:23px}
+.gm-vol .desl{flex:1;height:46px;border-radius:14px}
+.gm-vol .desl i{border-radius:14px}
+.gm-pct{flex:none;min-width:46px;text-align:right;font-size:15px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gm-fila.muda .desl i{background:rgba(255,255,255,0.35)}
 .ord-barra{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .ord-barra .etiqueta{margin:0}
 .ord-esp{margin-left:auto}
@@ -3081,7 +3092,9 @@ button.mus-vacio{cursor:pointer;width:100%}
 :host([movil]) .mus-can{gap:12px;padding:5px 6px}
 :host([movil]) .mus-it-tapa{width:52px;height:52px;flex:none}
 :host([movil]) .mus-ini{font-size:20px}
-:host([movil]) .mus-vpb{display:block}
+:host([movil]) .mus-vpb{display:inline-flex;align-items:center;gap:8px;flex:none;margin-left:auto;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,0.38);background:rgba(255,255,255,0.10)}
+:host([movil]) .mus-vpb svg{stroke:currentColor;stroke-width:1.75}
+:host([movil]) .mus-bocinas.abierto .mus-vpb{color:#141413;background:var(--vp-tinte);border-color:var(--vp-tinte)}
 :host([movil]) .mus-bocinas:not(.abierto) .mus-boc .mus-bvol{display:none}
 :host([movil]) .mus-zonas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}
 :host([movil]) .asa{display:block;flex:none;align-self:center;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,0.35);margin:2px 0 4px;touch-action:none}
@@ -4031,7 +4044,7 @@ function dibujar({ modelo, estados, idioma = 'es', marca = '', fondo = null, aho
   }
   if (vista.confirmarTV && musica) ventana += htmlConfirmarTV(vista.confirmarTV, modelo, estados, idioma);
   // PANEL-19
-  if (vista.grupoModal && musica) ventana += htmlGrupoModal(vista.grupoModal, modelo, estados, idioma);
+  if (vista.grupoModal && musica) ventana += htmlGrupoModal(vista.grupoModal, modelo, estados, idioma, vista.arrMus || null);
   // PANEL-14: en Casa, el engrane (o «Bloquear · m:ss») junto a la batería y la hoja de la clave.
   const enCasa = pestana === CASA;
   const bat = htmlBateria(vista.bateria, idioma);
@@ -4547,7 +4560,7 @@ function htmlMusica(modelo, estados, idioma, vista, ahoraMs) {
       return `<div class="mus-boc${dentro ? ' dentro' : ''}${vivoB ? '' : ' nodisp'}"><div class="mus-boc-cab"><div class="mus-boc-tx"><div class="mus-boc-nom">${esc(nombre)}</div><div class="mus-boc-est">${esc(est)}</div></div>${boton}</div>${desl}${tvB}</div>`;
     })
     .join('');
-  const bocinas = `<div class="mus-card vidrio mus-bocinas${vista.volPorBocina ? ' abierto' : ''}"><div class="mus-cab"><span class="etiqueta">${esc(T.bocinasT)}</span><button class="mus-pill mus-vpb" data-vol-por-bocina="1" aria-pressed="${vista.volPorBocina ? 'true' : 'false'}">${esc(T.volPorBocina)}</button></div>${master}<div class="mus-sep"></div>${filas}</div>`;
+  const bocinas = `<div class="mus-card vidrio mus-bocinas${vista.volPorBocina ? ' abierto' : ''}"><div class="mus-cab"><span class="etiqueta">${esc(T.bocinasT)}</span><button class="mus-pill mus-vpb" data-vol-por-bocina="1" aria-expanded="${vista.volPorBocina ? 'true' : 'false'}">${svg(ICONOS.controles, 18)}<span>${esc(T.volPorBocina)}</span>${svg(vista.volPorBocina ? ICONOS.arriba : ICONOS.abajo, 16)}</button></div>${master}<div class="mus-sep"></div>${filas}</div>`;
   return `<div><div class="sobre">${esc(T.bocinasN(m.bocinas.length).toLocaleUpperCase(idioma === 'en' ? 'en' : 'es'))}</div><div class="titulo mus">${esc(T.musica)}</div></div>${zonas}<div class="mus-cols"><div class="mus-izq">${ahora}${bib}</div>${bocinas}</div>`;
 }
 
@@ -4615,8 +4628,9 @@ function htmlTimbre(t, estados, idioma, vista = {}) {
   return `<div class="fondo-hoja timbre-f" data-timbre-cerrar="1"></div><div class="hoja timbre-h" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(T.tocanPuerta)}"><div class="cab-hoja"><div class="timbre-cab"><span class="timbre-ic">${svg(ICONOS.timbre, 26)}</span><div><div class="tit-hoja">${esc(T.tocanPuerta)}</div><div class="sub-hoja">${esc(sub)}</div></div></div><button class="cerrar vidrio" data-timbre-cerrar="1" aria-label="${esc(T.cerrar)}">${svg(ICONOS.cerrar, 20)}</button></div><div class="timbre-vid">${chip}${medio}</div><div class="pie-hoja"><span class="sub-hoja timbre-pie">${esc(T.cierraSola)}</span><button class="listo" data-timbre-cerrar="1">${esc(T.cerrar)}</button></div></div>`;
 }
 
-// PANEL-19: «Sonando en el grupo»: por bocina, Silenciar y Desagrupar. '' si el grupo ya tiene menos de 2.
-function htmlGrupoModal(principal, modelo, estados, idioma) {
+// PANEL-19 y 34: «Sonando en el grupo»: por bocina, Silenciar, volumen y Desagrupar. '' si el grupo ya tiene menos de 2.
+// `arr`: la barra que se está arrastrando ({ clave, valor }), para pintar el número al momento.
+function htmlGrupoModal(principal, modelo, estados, idioma, arr = null) {
   const T = TXT[idioma];
   const m = modelo.musica;
   if (!m) return '';
@@ -4631,10 +4645,12 @@ function htmlGrupoModal(principal, modelo, estados, idioma) {
       const nombre = nombreBocinaMus(x, m, estados, idioma);
       const mudo = eb.attributes?.is_volume_muted === true;
       const v = volPct(eb);
-      const est = `${x === g.principal ? T.principalC : T.enGrupo} · ${mudo ? T.silenciada : v === null ? '–' : `${v} %`}`;
-      const sil = `<button class="gm-btn${mudo ? ' on' : ''}" data-gm-mute="${esc(x)}" aria-pressed="${mudo ? 'true' : 'false'}" aria-label="${esc(mudo ? T.quitarSilencioB(nombre) : T.silenciarB(nombre))}">${svg(mudo ? ICONOS.silencio : ICONOS.sonido, 18)}<span>${esc(mudo ? T.quitarSilencio : T.silenciar)}</span></button>`;
+      const vb = arr && arr.clave === `boc:${x}` ? arr.valor : v ?? 0;
+      const est = `${x === g.principal ? T.principalC : T.enGrupo}${mudo ? ` · ${T.silenciada}` : ''}`;
+      const sil = `<button class="mus-mute${mudo ? ' on' : ''}" data-gm-mute="${esc(x)}" aria-pressed="${mudo ? 'true' : 'false'}" aria-label="${esc(mudo ? T.quitarSilencioB(nombre) : T.silenciarB(nombre))}">${svg(mudo ? ICONOS.silencio : ICONOS.sonido, 18)}</button>`;
+      const desl = `<div class="desl"><i style="width:${v === null ? 0 : vb}%"></i><input type="range" min="0" max="100" step="1" value="${vb}" data-mus-vol="bocina" data-entidad="${esc(x)}" aria-label="${esc(T.volDe(nombre))}"${v === null ? ' disabled' : ''}></div>`;
       const sacar = `<button class="gm-btn" data-gm-sacar="${esc(x)}" aria-label="${esc(T.sacarDe(nombre))}">${svg(ICONOS.desagrupar, 18)}<span>${esc(T.desagrupar)}</span></button>`;
-      return `<div class="gm-fila"><div class="gm-tx"><div class="gm-nom">${esc(nombre)}</div><div class="gm-est">${esc(est)}</div></div>${sil}${sacar}</div>`;
+      return `<div class="gm-fila${mudo ? ' muda' : ''}"><div class="gm-cab"><div class="gm-tx"><div class="gm-nom">${esc(nombre)}</div><div class="gm-est">${esc(est)}</div></div>${sacar}</div><div class="gm-vol">${sil}${desl}<span class="gm-pct">${v === null ? '–' : `${vb} %`}</span></div></div>`;
     })
     .join('');
   return `<div class="fondo-hoja" data-gm-cerrar="1"></div><div class="hoja confirmar gm" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(T.sonandoGrupo)}"><div class="cab-hoja"><div><div class="tit-hoja">${esc(T.sonandoGrupo)}</div><div class="sub-hoja">${esc(sub)}</div></div><button class="cerrar vidrio" data-gm-cerrar="1" aria-label="${esc(T.cerrar)}">${svg(ICONOS.cerrar, 20)}</button></div><div class="gm-lista">${filas}</div><div class="sub-hoja">${esc(T.notaDesagrupar)}</div><div class="pie-hoja"><button class="listo" data-gm-cerrar="1">${esc(T.listo)}</button></div></div>`;
